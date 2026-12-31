@@ -8,11 +8,8 @@ permissions:
   id-token: write
 concurrency: pages
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.d.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - run: node engine.js
@@ -23,5 +20,13 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .
+  # Tách riêng: chung một job thì deploy chạy ngay sau khi tải lên, GitHub chưa kịp thấy gói và báo lỗi
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
       - id: d
         uses: actions/deploy-pages@v4
