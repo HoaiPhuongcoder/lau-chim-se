@@ -33,7 +33,8 @@ const wait = ms => tween(ms, () => {});
 
 // ---- Vẽ cột ----
 const cv = $('reels'), g = cv.getContext('2d'), fx = $('fx'), f = fx.getContext('2d');
-const RATIO = 1.12, PEEK = .15, FW = 1.3, FH = 1.5; // khung ảnh mỗi quân, tính theo bề rộng ô
+const PEEK = .07, FW = 1.3;
+let RATIO = 1.12, FH = 1.5; // cao/rộng của ô và của khung ảnh mỗi quân, chỉnh theo chỗ trống trên màn hình
 const sheet = new Image();
 let cw = 0, ch = 0, dpr = 1, sprites = {}, smears = {}, darks = {}, halo, orb;
 const solo = s => s === 'wild' || s === 'scatter'; // thỏi vàng và quân Ù đứng riêng, không nằm trên thân quân bài
@@ -44,7 +45,7 @@ function build() {
   if (!(window.CSS && CSS.supports('height', '100svh'))) document.documentElement.style.setProperty('--vh', innerHeight + 'px'); // iOS dưới 15.4
   const w = cv.clientWidth; if (!w || !sheet.naturalWidth) return;
   dpr = Math.min(devicePixelRatio || 1, 2);
-  cw = w / COLS; ch = cw * RATIO;
+  cw = w / COLS; ch = cv.clientHeight / (ROWS + PEEK * 2); RATIO = ch / cw; FH = 1.5 * RATIO / 1.12;
   cv.width = Math.round(w * dpr); cv.height = Math.round(ch * (ROWS + PEEK * 2) * dpr);
   const W = Math.round(cw * FW * dpr), H = Math.round(cw * FH * dpr), sw = sheet.width / 7, sh = sheet.height / 4, off = Math.round(ch * .3 * dpr);
   const make = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const q = c.getContext('2d'); q.imageSmoothingQuality = 'high'; return [c, q]; };
@@ -54,7 +55,7 @@ function build() {
     const [m, z] = make(W, H + off * 2); for (let k = 0; k < 13; k++) { z.globalAlpha = 1 / (k + 1); z.drawImage(c, 0, off * k / 6); } smears[s] = m;
   });
   const [hc, h] = make(W, H); h.shadowColor = '#ffc94a'; h.shadowBlur = cw * .13 * dpr; h.fillStyle = '#ffe08a'; h.beginPath();
-  h.rect(cw * .2 * dpr, cw * .2 * dpr, cw * .9 * dpr, cw * 1.1 * dpr); for (let k = 0; k < 3; k++) h.fill(); halo = hc;
+  h.rect(cw * .2 * dpr, H / 2 - ch * .49 * dpr, cw * .9 * dpr, ch * .98 * dpr); for (let k = 0; k < 3; k++) h.fill(); halo = hc;
   const [oc, o] = make(W, H), z = o.createRadialGradient(W / 2, H / 2, W * .2, W / 2, H / 2, W * .5); z.addColorStop(0, 'rgba(255,240,150,1)'); z.addColorStop(.55, 'rgba(255,196,50,.75)'); z.addColorStop(1, 'rgba(255,150,20,0)'); o.fillStyle = z; o.fillRect(0, 0, W, H); orb = oc;
   fx.width = innerWidth * Math.min(dpr, 1.5); fx.height = innerHeight * Math.min(dpr, 1.5);
   // Hình trong bảng thưởng dùng lại đúng quân bài đang chơi
@@ -322,6 +323,6 @@ if (!BETS.includes(st.bet)) st.bet = 500;
 document.body.classList.toggle('free', st.free > 0);
 lamps(0, st.free > 0); if (st.free) say(`Bạn còn ${st.free} lượt miễn phí`);
 applySnd(); ui(); sheet.onload = build; sheet.src = 'img/tiles.webp';
-if (window.ResizeObserver) new ResizeObserver(() => { if (Math.abs(cv.clientWidth - cw * COLS) > .5) build(); }).observe(cv); addEventListener('resize', build);
+if (window.ResizeObserver) new ResizeObserver(() => { if (Math.abs(cv.clientWidth - cw * COLS) + Math.abs(cv.clientHeight - ch * (ROWS + PEEK * 2)) > .5) build(); }).observe(cv); addEventListener('resize', build);
 setTimeout(initSound, 300);
 requestAnimationFrame(frame);
