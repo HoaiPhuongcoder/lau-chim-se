@@ -29,7 +29,5 @@ g.font='138px B';g.textAlign='center';g.textBaseline='middle';
 each(t=>{g.strokeStyle='#7c3604';g.lineWidth=17;g.strokeText(t,0,0);g.strokeText(t,2,6)});
 each(t=>{g.strokeStyle='#e88a10';g.lineWidth=8;g.strokeText(t,0,1)});
 each(t=>{g.fillStyle=lin(g,0,-52,0,50,[[0,'#fffbc4'],[.4,'#ffe545'],[.55,'#ffd021'],[1,'#ffae12']]);g.fillText(t,0,0)});
-const star=(x,y,r)=>{g.fillStyle='#fff';g.shadowColor='#fff3a0';g.shadowBlur=24;g.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4,q=i%2?r*.16:r;g.lineTo(x+q*Math.cos(a),y+q*Math.sin(a))}g.fill();g.shadowBlur=0};
-star(134,300,20);star(336,238,14);
 return{wild:c2.toDataURL(),ingot:c1.toDataURL()}},fs.readFileSync('font_b.ttf').toString('base64'));
 for(const k in o)fs.writeFileSync(`out/${k}.png`,Buffer.from(o[k].split(',')[1],'base64'));await b.close()})()
