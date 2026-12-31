@@ -16,7 +16,8 @@ let snd = null;
 const AC = window.AudioContext || window.webkitAudioContext, ac = AC && new AC();
 const initSound = () => { if (ac && !snd) { snd = makeSound(ac); applySnd(); setInterval(() => ac.state === 'running' && !st.snd && snd.tick(), 100); } };
 function applySnd() {
-  $('snd').textContent = ['Có nhạc', 'Chỉ tiếng', 'Im lặng'][st.snd];
+  $('snd').setAttribute('aria-label', 'Âm thanh: ' + ['có nhạc', 'chỉ tiếng', 'im lặng'][st.snd]);
+  $('son').innerHTML = ['<path d="M9 18V6l10-2v12"/><ellipse cx="6.500" cy="18" rx="2.500" ry="2" fill="currentColor"/><ellipse cx="16.500" cy="16" rx="2.500" ry="2" fill="currentColor"/>', '<path d="M4 10v4h4l5 4V6L8 10Z" fill="currentColor"/><path d="M16.500 9a4 4 0 0 1 0 6"/>', '<path d="M4 10v4h4l5 4V6L8 10Z" fill="currentColor"/><path d="M16 9.500l5 5M21 9.500l-5 5"/>'][st.snd];
   if (snd) { snd.music.gain.value = st.snd ? 0 : .3; snd.sfx.gain.value = st.snd < 2 ? 1 : 0; }
 }
 for (const e of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, () => { if (ac && ac.state !== 'running' && !document.hidden) { initSound(); ac.resume().catch(() => {}); } }, true);
@@ -31,7 +32,7 @@ const wait = ms => tween(ms, () => {});
 
 // ---- Vẽ cột ----
 const cv = $('reels'), g = cv.getContext('2d'), fx = $('fx'), f = fx.getContext('2d');
-const RATIO = 1.25;
+const RATIO = 1.1;
 let cw = 0, ch = 0, dpr = 1, sprites = {}, smears = {};
 const tile = s => ({ s, dy: 0, a: 1, k: 1, glow: 0 });
 const cols = Array.from({ length: COLS }, (_, c) => ({ tiles: Array.from({ length: ROWS }, () => tile(draw(c))), strip: null, pos: 0, blur: 0, hot: 0 }));
@@ -118,13 +119,16 @@ function frame(now) {
 }
 
 // ---- Giao diện ----
-const say = (t, w = '') => { $('say').textContent = t; $('won').textContent = w; };
+const again = (el, c) => { el.classList.remove(c); void el.offsetWidth; el.classList.add(c); };
+const say = (t, w = '') => { const o = $('won'); $('say').textContent = t; if (w && w !== o.textContent) again(o, 'pop'); o.textContent = w; };
 const lamps = (i, free) => $('eave').innerHTML = (free ? FREE_MULT : MULT).map((m, k) => `<span class="lamp${k === i ? ' on' : ''}">×${m}</span>`).join('');
 function ui() {
   const broke = !busy && !st.free && st.coins < st.bet;
   $('coins').textContent = fmt(shown); $('bet').textContent = fmt(st.bet);
   $('less').disabled = busy || st.free > 0 || st.bet === BETS[0]; $('more').disabled = busy || st.free > 0 || st.bet === BETS[BETS.length - 1];
-  $('go').textContent = broke ? 'Nhận xu' : st.free ? 'Tặng ' + st.free : busy ? 'Lướt' : 'Quay';
+  const go = $('go'), text = broke ? 'Nhận xu' : st.free ? st.free : '';
+  $('gl').textContent = text; $('gl').className = broke ? 'sm' : ''; go.classList.toggle('txt', text !== ''); go.classList.toggle('run', busy);
+  go.setAttribute('aria-label', broke ? 'Nhận xu' : busy ? 'Lướt nhanh' : st.free ? `Quay miễn phí, còn ${st.free}` : 'Quay');
   $('auto').setAttribute('aria-pressed', auto); $('turbo').setAttribute('aria-pressed', st.turbo);
 }
 const countUp = (from, to, ms, show) => tween(ms, u => show(from + (to - from) * u));
@@ -199,10 +203,10 @@ async function spin() {
   const freeTotal = st.freeWin, left = st.free;
   if (res.freeWon) st.free = left - res.freeWon;
   ui(); lamps(0, free); say(free ? `Quay miễn phí, còn ${st.free} lượt` : 'Đang quay');
-  sfx('thunk', { vol: .35, rate: 1.5 });
+  $('last').textContent = 0; sfx('thunk', { vol: .35, rate: 1.5 });
   await spinCols(res.start);
   let got = 0;
-  for (const [i, s] of res.steps.entries()) { await cascade(s, i, got); got += s.win * bet / UNIT; }
+  for (const [i, s] of res.steps.entries()) { await cascade(s, i, got); got += s.win * bet / UNIT; $('last').textContent = fmt(got); }
   cv.setAttribute('aria-label', 'Các cột: ' + cols.map(c => c.tiles.map(t => NAMES[t.s]).join(', ')).join('; '));
 
   const x = award / bet;
@@ -216,7 +220,7 @@ async function spin() {
   } else if (award >= bet) for (let i = 0; i < 5; i++) sfx('coin', { vol: .3, delay: i * .07 });
   if (award) {
     say(award >= bet ? 'Thắng' : 'Hoàn lại một phần cược', '+' + fmt(award));
-    if (x >= 3) document.querySelectorAll('.bird').forEach(b => { b.classList.remove('hop'); void b.offsetWidth; b.classList.add('hop'); });
+    if (x >= 3) document.querySelectorAll('.bird').forEach(b => again(b, 'hop'));
     const s0 = shown; await countUp(s0, s0 + award, 380, v => { shown = v; $('coins').textContent = fmt(v); });
   } else say(free ? `Quay miễn phí, còn ${left} lượt` : 'Chưa trúng');
   shown = st.coins; st.free = left;
@@ -244,7 +248,12 @@ async function spin() {
 const tap = (id, fn) => $(id).addEventListener('click', () => { sfx('clack', { vol: .4 }); fn(); });
 const step = d => () => { st.bet = BETS[BETS.indexOf(st.bet) + d]; save(); ui(); };
 tap('less', step(-1)); tap('more', step(1));
-$('go').addEventListener('click', spin);
+$('go').addEventListener('click', () => { // tia lửa và vòng sáng toả ra từ nút
+  again($('wave'), 'go');
+  const b = $('go').getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
+  if (!calm) for (let i = 0; i < 18; i++) { const a = i * TAU / 18, v = rand(.18, .42); bits.push({ x: x + Math.cos(a) * b.width * .45, y: y + Math.sin(a) * b.width * .45, vx: Math.cos(a) * v, vy: Math.sin(a) * v - .1, a: 0, va: 0, life: rand(300, 520), c: pick(['#ffe48a', '#fff6d8', '#ff9a4a']), r: rand(1.5, 3.4) }); }
+  spin();
+});
 tap('auto', () => { auto = !auto; ui(); if (auto && !busy) spin(); });
 tap('turbo', () => { st.turbo = !st.turbo; save(); ui(); });
 tap('snd', () => { st.snd = (st.snd + 1) % 3; save(); applySnd(); });
