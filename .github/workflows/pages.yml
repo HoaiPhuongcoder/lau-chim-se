@@ -19,7 +19,7 @@ jobs:
       # Gắn mã bản vào mọi file để trình duyệt không trộn file cũ trong bộ nhớ đệm với trang mới
       - run: |
           sed -Ei "s#(src=\"|href=\"|url\(|')((img/)?[a-z]+\.(js|png|webp|jpg))#\1\2?v=${GITHUB_SHA::8}#g" index.html game.js
-          test "$(grep -oE '\?v=' index.html game.js | wc -l)" -ge 11
+          test "$(grep -oE '\?v=' index.html game.js | wc -l)" -ge 10
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .

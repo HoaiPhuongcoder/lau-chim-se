@@ -10,7 +10,6 @@ for i,n in enumerate(N):
     S.paste(im.resize((312,360),Image.LANCZOS),(i%7*312,i//7*360))
 S.save(O+'tiles.webp',quality=90,method=6)
 for n,z in(('btn',300),('wheel',300)): Image.open(f'out/{n}.png').resize((z,z),Image.LANCZOS).save(O+n+'.webp',quality=90)
-f=Image.open('out/frame.png').convert('RGB');c=round(f.width*.18);f.crop((0,0,f.width,c)).save(O+'bar.webp',quality=92);f.crop((0,c,f.width,f.height)).save(O+'frame.webp',quality=86)
 Image.open('out/bg.png').convert('RGB').save(O+'bg.jpg',quality=82)
 i=Image.open('out/scatter.png').convert('RGBA');b=Image.new('RGBA',i.size,(120,8,10,255));b.alpha_composite(i);b.crop((40,52,376,388)).resize((180,180),Image.LANCZOS).convert('RGB').save('../icon.png')
 os.system('ls -la '+O)
