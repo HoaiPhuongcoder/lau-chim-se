@@ -14,7 +14,7 @@ let shown = st.coins, busy = false, auto = false, skip = false;
 // ---- Âm thanh: dựng sẵn khi rảnh, mở khoá ở lần chạm đầu ----
 let snd = null;
 const AC = window.AudioContext || window.webkitAudioContext, ac = AC && new AC();
-const initSound = () => { if (ac && !snd) { snd = makeSound(ac); applySnd(); setInterval(() => ac.state === 'running' && !st.snd && snd.tick(), 100); } };
+const initSound = () => { if (ac && !snd) { snd = makeSound(ac, true); applySnd(); setInterval(() => ac.state === 'running' && !st.snd && snd.tick(), 100); } };
 function applySnd() {
   $('snd').setAttribute('aria-label', 'Âm thanh: ' + ['có nhạc', 'chỉ tiếng', 'im lặng'][st.snd]);
   $('son').innerHTML = ['<path d="M9 18V6l10-2v12"/><ellipse cx="6.500" cy="18" rx="2.500" ry="2" fill="currentColor"/><ellipse cx="16.500" cy="16" rx="2.500" ry="2" fill="currentColor"/>', '<path d="M4 10v4h4l5 4V6L8 10Z" fill="currentColor"/><path d="M16.500 9a4 4 0 0 1 0 6"/>', '<path d="M4 10v4h4l5 4V6L8 10Z" fill="currentColor"/><path d="M16 9.500l5 5M21 9.500l-5 5"/>'][st.snd];
@@ -23,6 +23,7 @@ function applySnd() {
 for (const e of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, () => { if (ac && ac.state !== 'running' && !document.hidden) { initSound(); ac.resume().catch(() => {}); } }, true);
 document.addEventListener('visibilitychange', () => { if (ac && snd) document.hidden ? ac.suspend() : ac.resume().catch(() => {}); });
 const sfx = (k, o) => snd && ac.state === 'running' && snd.play(k, o);
+const tone = (...a) => snd && ac.state === 'running' && snd.tone(...a);
 const run = (...a) => snd && ac.state === 'running' && snd.run(...a);
 
 // ---- Đồng hồ hoạt cảnh ----
@@ -32,13 +33,13 @@ const wait = ms => tween(ms, () => {});
 
 // ---- Vẽ cột ----
 const cv = $('reels'), g = cv.getContext('2d'), fx = $('fx'), f = fx.getContext('2d');
-const RATIO = 1.1;
+const RATIO = 1.04;
 let cw = 0, ch = 0, dpr = 1, sprites = {}, smears = {};
 const tile = s => ({ s, dy: 0, a: 1, k: 1, glow: 0 });
 const cols = Array.from({ length: COLS }, (_, c) => ({ tiles: Array.from({ length: ROWS }, () => tile(draw(c))), strip: null, pos: 0, blur: 0, hot: 0 }));
 
 function build() {
-  document.documentElement.style.setProperty('--vh', innerHeight + 'px'); // iOS cũ không có dvh
+  if (!(window.CSS && CSS.supports('height', '100svh'))) document.documentElement.style.setProperty('--vh', innerHeight + 'px'); // iOS dưới 15.4
   const w = cv.clientWidth; if (!w) return;
   dpr = Math.min(devicePixelRatio || 1, 2);
   cw = w / COLS; ch = cw * RATIO;
@@ -61,7 +62,7 @@ function render() {
   cols.forEach((c, x) => {
     if (c.hot) { g.fillStyle = `rgba(255,205,96,${.2 + .14 * Math.sin(performance.now() / 70)})`; g.fillRect(x * cw, 0, cw, ch * ROWS); }
     if (c.strip) {
-      const D = c.strip.length - 5;
+      const D = c.strip.length - ROWS - 1;
       for (let k = c.strip.length - 1; k >= 0; k--) {
         const y = (k - 1 - D + c.pos) * ch; if (y < -ch * 1.5 || y > ch * ROWS) continue;
         c.blur ? put(smears[c.strip[k]], x * cw, y - ch * .2, ch * 1.5) : put(sprites[c.strip[k]], x * cw, y, ch * 1.06);
@@ -70,6 +71,10 @@ function render() {
       const t = c.tiles[r]; if (!t || t.a <= 0) continue;
       g.save(); g.globalAlpha = t.a; g.translate((x + .5) * cw, (r + .5) * ch + t.dy); g.scale(t.k, t.k);
       if (t.glow) { g.fillStyle = `rgba(255,214,102,${t.glow})`; g.beginPath(); g.roundRect(-cw * .5, -ch * .5, cw, ch, cw * .16); g.fill(); }
+      if (t.s === 'scatter' && !calm) { // quân Ù luôn toả sáng nhịp nhàng
+        const p = .5 + .5 * Math.sin(performance.now() / 260 + x), z = g.createRadialGradient(0, 0, cw * .3, 0, 0, cw * .72);
+        z.addColorStop(0, `rgba(255,190,60,${.55 + .4 * p})`); z.addColorStop(1, 'rgba(255,120,30,0)'); g.fillStyle = z; g.fillRect(-cw * .75, -cw * .75, cw * 1.5, cw * 1.5); g.scale(1 + .035 * p, 1 + .035 * p);
+      }
       g.drawImage(sprites[t.s], -cw / 2, -ch / 2, cw, ch * 1.06); g.restore();
     }
   });
@@ -142,7 +147,7 @@ async function overlay(title, big, sub, ms) {
 async function spinCols(grid) {
   let birds = 0; const V = .026, A = 140, plan = [];
   let extra = 0;
-  for (let c = 0; c < COLS; c++) { // đã thấy 2 chim thì các cột sau quay lâu hơn
+  for (let c = 0; c < COLS; c++) { // đã thấy 2 quân Ù thì các cột sau quay lâu hơn
     const hot = birds >= 2; if (hot) extra += 22;
     plan.push([12 + c * 4 + extra, hot]); birds += grid[c].filter(s => s === 'scatter').length;
   }
@@ -151,15 +156,16 @@ async function spinCols(grid) {
     const [D, hot] = plan[x];
     if (calm) { await wait(80 + x * 60); c.tiles = grid[x].map(tile); }
     else {
-      c.strip = [...grid[x], ...Array.from({ length: D - 3 }, () => draw(x)), ...c.tiles.map(t => t.s)]; c.strip.unshift(draw(x)); c.strip.splice(5, 1);
-      const L = c.strip.length - 5; let cell = 0;
+      c.strip = [draw(x), ...grid[x], ...Array.from({ length: D - ROWS }, () => draw(x)), ...c.tiles.map(t => t.s)];
+      const L = c.strip.length - ROWS - 1; let cell = 0, tense = false;
       await tween(L / V + A / 2, (u, t) => {
         c.pos = Math.min(L, t < A ? V * t * t / 2 / A : V * (t - A / 2)); c.blur = t > A * .7 && u < 1; c.hot = hot && L - c.pos < 24 && u < 1;
-        if (cell !== (cell = c.pos | 0) && performance.now() - lastTick > 42) { lastTick = performance.now(); sfx('clack', { vol: .13, pan: (x - 2) * .3, rate: rand(.8, 1.1) }); }
+        if (cell !== (cell = c.pos | 0) && performance.now() - lastTick > 42) { lastTick = performance.now(); sfx('tick', { vol: .13, pan: (x - 2) * .3, rate: rand(.9, 1.15) }); }
+        if (c.hot && !tense) { tense = true; sfx('riser', { vol: .45, rate: 1.5 }); }
       });
-      sfx('thunk', { vol: .62, pan: (x - 2) * .3 });
+      sfx('thunk', { vol: .5, pan: (x - 2) * .3 }); sfx('kick', { vol: .5, rate: 1.25 }); tone('marimba', [67, 69, 71, 74, 76][x], { vol: .42, pan: (x - 2) * .3 });
       const n = grid[x].filter(s => s === 'scatter').length;
-      if (n) { seen += n; sfx('chirp', { vol: .42, pan: (x - 2) * .3 }); run([74 + seen * 3, 79 + seen * 3], .07, .5); }
+      if (n) { seen += n; sfx('gong', { vol: .3, rate: 1.5 + seen * .15 }); sfx('drum', { vol: .7 }); run([[67, 74], [71, 79], [74, 83, 86], [79, 86, 91]][Math.min(seen, 4) - 1], .07, .6); }
       await tween(210, u => c.pos = L + .13 * Math.sin(Math.PI * u) * (1 - u));
       c.tiles = grid[x].map(tile); c.strip = null; c.hot = 0;
     }
@@ -169,11 +175,11 @@ async function spinCols(grid) {
 async function cascade(step, i, before) {
   const gone = [...step.gone].map(k => k.split(',').map(Number)), hit = gone.map(([c, r]) => cols[c].tiles[r]);
   const rest = cols.flatMap(c => c.tiles).filter(t => !hit.includes(t));
-  lamps(i, st.playFree); run([67, 69, 71, 74, 76, 79, 81, 83].slice(i, i + 4).map(n => n + 5 * Math.min(i, 2)), .075, .55);
+  lamps(i, st.playFree); run([0, 4, 7, 12, 16].map(n => n + 67 + [0, 2, 4, 5, 7, 9, 11, 12][Math.min(i, 7)]), .06, .55);
   const best = step.wins.reduce((a, b) => b.pay > a.pay ? b : a), win = step.win * st.bet / UNIT;
   say(`${NAMES[best.s]} ${best.n} cột, ${best.ways} cách${step.mult > 1 ? `, nhân ${step.mult}` : ''}`, '+' + fmt(before + win));
   await tween(620, u => { const p = Math.abs(Math.sin(u * TAU)); hit.forEach(t => { t.glow = .35 + .6 * p; t.k = 1 + .05 * p; }); rest.forEach(t => t.a = 1 - .5 * Math.min(1, u * 4)); });
-  sfx('shatter', { vol: Math.min(.95, .6 + i * .1), rate: 1 + i * .04 }); if (i > 1) sfx('drum', { vol: .6 });
+  sfx('boom', { vol: Math.min(1, .7 + i * .1), rate: 1 + i * .04 }); again($('house'), i > 1 ? 'quake' : 'shake');
   gone.forEach(([c, r]) => burst(c, r, cols[c].tiles[r].s)); hit.forEach(t => t.a = 0);
   await tween(170, u => rest.forEach(t => t.a = .5 + .5 * u));
   // Quân còn lại rơi xuống, quân mới rơi từ trên vào
@@ -186,7 +192,7 @@ async function cascade(step, i, before) {
       if (!from[r]) return;
       const q = Math.max(0, ms - x * 45 - (ROWS - 1 - r) * 16) / (150 + 45 * -from[r] / ch);
       t.dy = u === 1 ? 0 : q < 1 ? from[r] * (1 - q * q) : -ch * .06 * Math.max(0, Math.sin((q - 1) * 7)) * Math.max(0, 1 - (q - 1) * 2.2);
-      if (q >= 1 && !landed.has(r)) { landed.add(r); sfx('clack', { vol: .42, pan: (x - 2) * .3, rate: rand(.82, 1.05) }); if (r === ROWS - 1 || r === n - 1) sfx('thunk', { vol: .22, pan: (x - 2) * .3 }); }
+      if (q >= 1 && !landed.has(r)) { landed.add(r); sfx('clack', { vol: .3, pan: (x - 2) * .3, rate: rand(.82, 1.05) }); sfx('pop', { vol: .16, pan: (x - 2) * .3, rate: .8 + x * .08 + (ROWS - r) * .05 }); if (r === ROWS - 1 || r === n - 1) sfx('thunk', { vol: .22, pan: (x - 2) * .3 }); }
     }));
   }));
 }
@@ -203,7 +209,7 @@ async function spin() {
   const freeTotal = st.freeWin, left = st.free;
   if (res.freeWon) st.free = left - res.freeWon;
   ui(); lamps(0, free); say(free ? `Quay miễn phí, còn ${st.free} lượt` : 'Đang quay');
-  $('last').textContent = 0; sfx('thunk', { vol: .35, rate: 1.5 });
+  $('last').textContent = 0; sfx('whoosh', { vol: .5 });
   await spinCols(res.start);
   let got = 0;
   for (const [i, s] of res.steps.entries()) { await cascade(s, i, got); got += s.win * bet / UNIT; $('last').textContent = fmt(got); }
@@ -211,26 +217,26 @@ async function spin() {
 
   const x = award / bet;
   if (x >= 10) {
-    skip = false; sfx('gong', { vol: .8, rate: 1 }); [0, .16, .32, .42, .52].forEach(d => sfx('drum', { vol: .9, delay: d }));
+    skip = false; sfx('gong', { vol: .4, rate: 1 });
     const o = $('over'), tier = x >= 60 ? 2 : x >= 25 ? 1 : 0, ms = 1900 + tier * 1100; let n = 0;
-    run([67, 71, 74, 79, 83, 86, 91], .09, .6);
+    if (ac && ac.state === 'running' && snd) snd.fanfare(tier);
     o.children[0].textContent = ['Thắng lớn', 'Ù!', 'Thập tam yêu'][tier]; o.children[2].textContent = `Gấp ${x.toLocaleString('vi-VN', { maximumFractionDigits: 1 })} lần mức cược`; cover(true);
-    await countUp(0, award, ms, v => { o.children[1].textContent = '+' + fmt(v); if (n++ % 6 === 0) { shower(4 + tier * 2); sfx('coin', { vol: .22, pan: rand(-.6, .6) }); } });
+    await countUp(0, award, ms, v => { o.children[1].textContent = '+' + fmt(v); if (n++ % 6 === 0) { shower(4 + tier * 2); sfx('coin', { vol: .2, pan: rand(-.6, .6) }); } if (n % 4 === 0) sfx('tick', { vol: .2, rate: .8 + v / award }); });
     await wait(900); cover(false);
-  } else if (award >= bet) for (let i = 0; i < 5; i++) sfx('coin', { vol: .3, delay: i * .07 });
+  } else if (award >= bet) { run([79, 83, 86, 91], .06, .5); for (let i = 0; i < 6; i++) sfx('coin', { vol: .28, delay: i * .06, rate: .95 + i * .04 }); }
   if (award) {
     say(award >= bet ? 'Thắng' : 'Hoàn lại một phần cược', '+' + fmt(award));
-    if (x >= 3) document.querySelectorAll('.bird').forEach(b => again(b, 'hop'));
+    if (x >= 3) { sfx('chirp', { vol: .3 }); document.querySelectorAll('.bird').forEach(b => again(b, 'hop')); }
     const s0 = shown; await countUp(s0, s0 + award, 380, v => { shown = v; $('coins').textContent = fmt(v); });
   } else say(free ? `Quay miễn phí, còn ${left} lượt` : 'Chưa trúng');
   shown = st.coins; st.free = left;
 
   if (res.freeWon) {
-    sfx('gong', { vol: .7, rate: 1.2 }); for (let i = 0; i < 3; i++) sfx('chirp', { vol: .5, delay: i * .5, pan: i - 1 });
+    sfx('gong', { vol: .4, rate: 1.2 }); if (snd && ac.state === 'running') snd.fanfare(0);
     document.body.classList.add('free'); if (snd) snd.setFast(true);
     const birds = cols.flatMap(c => c.tiles).filter(t => t.s === 'scatter');
     await tween(1100, u => birds.forEach(t => { const p = Math.abs(Math.sin(u * TAU * 1.5)); t.glow = u < 1 ? .3 + .6 * p : 0; t.k = 1 + .08 * p * (u < 1); }));
-    await overlay(`${res.freeWon} lượt tặng`, `${res.birds} chim sẻ về lầu`, 'Hệ số nhân gấp đôi trong các lượt này', 2600);
+    await overlay(`${res.freeWon} lượt tặng`, `${res.birds} quân Ù`, 'Hệ số nhân gấp đôi trong các lượt này', 2600);
   } else if (free && !left) {
     sfx('gong', { vol: .6 }); run([79, 76, 74, 71, 67], .12, .5);
     st.freeWin = 0; save();
@@ -245,11 +251,11 @@ async function spin() {
 }
 
 // ---- Nút bấm ----
-const tap = (id, fn) => $(id).addEventListener('click', () => { sfx('clack', { vol: .4 }); fn(); });
+const tap = (id, fn) => $(id).addEventListener('click', () => { sfx('pop', { vol: .4 }); fn(); });
 const step = d => () => { st.bet = BETS[BETS.indexOf(st.bet) + d]; save(); ui(); };
 tap('less', step(-1)); tap('more', step(1));
 $('go').addEventListener('click', () => { // tia lửa và vòng sáng toả ra từ nút
-  again($('wave'), 'go');
+  again($('wave'), 'go'); sfx('pop', { vol: .5, rate: .7 }); sfx('kick', { vol: .5, rate: 1.4 });
   const b = $('go').getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
   if (!calm) for (let i = 0; i < 18; i++) { const a = i * TAU / 18, v = rand(.18, .42); bits.push({ x: x + Math.cos(a) * b.width * .45, y: y + Math.sin(a) * b.width * .45, vx: Math.cos(a) * v, vy: Math.sin(a) * v - .1, a: 0, va: 0, life: rand(300, 520), c: pick(['#ffe48a', '#fff6d8', '#ff9a4a']), r: rand(1.5, 3.4) }); }
   spin();
@@ -258,7 +264,7 @@ tap('auto', () => { auto = !auto; ui(); if (auto && !busy) spin(); });
 tap('turbo', () => { st.turbo = !st.turbo; save(); ui(); });
 tap('snd', () => { st.snd = (st.snd + 1) % 3; save(); applySnd(); });
 tap('help', () => {
-  $('pays').innerHTML = [...Object.keys(PAY).map(s => [s, PAY[s].map(p => fmt(p * st.bet / UNIT)).join(' / ')]), ['wild', 'Thay mọi quân trừ chim sẻ, ra ở cột 2, 3, 4'], ['scatter', 'Đủ 3 chim ở bất kỳ đâu: 10 lượt quay miễn phí']]
+  $('pays').innerHTML = [...Object.keys(PAY).map(s => [s, PAY[s].map(p => fmt(p * st.bet / UNIT)).join(' / ')]), ['wild', 'Thay mọi quân trừ quân Ù, ra ở cột 2, 3, 4'], ['scatter', 'Đủ 3 quân ở bất kỳ đâu: 10 lượt quay miễn phí']]
     .map(([s, t]) => `<div><img data-s="${s}" src="${sprites[s].toDataURL()}" alt=""><span><strong>${NAMES[s]}</strong><br>${t}</span></div>`).join('');
   const d = $('info'); d.showModal ? d.showModal() : d.setAttribute('open', '');
 });

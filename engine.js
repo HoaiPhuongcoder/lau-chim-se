@@ -1,10 +1,10 @@
 // Luật chơi thuần, không đụng giao diện. Chạy `node engine.js` để tự kiểm tra và đo tỉ lệ trả thưởng.
-const COLS = 5, ROWS = 4, UNIT = 100; // tiền thưởng = điểm * cược / UNIT
+const COLS = 5, ROWS = 5, UNIT = 100; // tiền thưởng = điểm * cược / UNIT
 const PAY = { // điểm cho 3, 4, 5 cột liền nhau
-  fa: [34, 110, 320], zhong: [27, 84, 230], bai: [20, 60, 150], wan: [15, 44, 110],
-  tong5: [11, 30, 76], suo5: [10, 26, 65], tong2: [7, 20, 50], suo3: [6, 17, 40], tong1: [5, 12, 30],
+  fa: [22, 80, 260], zhong: [18, 58, 180], bai: [14, 40, 120], wan: [11, 30, 80], dong: [8, 22, 56], tay: [8, 20, 50],
+  tong5: [6, 16, 40], suo5: [6, 15, 36], tong2: [5, 12, 28], suo3: [4, 10, 24], tong1: [4, 9, 20],
 };
-const WEIGHT = { fa: 8, zhong: 9, bai: 10, wan: 11, tong5: 12, suo5: 12, tong2: 13, suo3: 13, tong1: 13, scatter: 2, wild: 2 };
+const WEIGHT = { fa: 8, zhong: 8.5, bai: 9, wan: 9.5, dong: 10, tay: 10, tong5: 10.5, suo5: 10.5, tong2: 11, suo3: 11, tong1: 11, scatter: 1.7, wild: 1.8 };
 const MULT = [1, 2, 3, 5], FREE_MULT = [2, 4, 6, 10];
 
 // Wild chỉ ra ở cột 2, 3, 4

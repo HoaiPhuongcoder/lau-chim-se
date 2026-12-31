@@ -2,26 +2,33 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<title>Lầu Chim Sẻ</title>
-<meta name="claude:search" content="Game quay quân mạt chược giải trí bằng xu ảo, không nạp tiền và không đổi thưởng. Người chơi quay năm cột quân bài, quân thắng nổ vỡ, quân mới rơi xuống và hệ số nhân tăng dần. Cảnh lầu ngói đỏ bên hồ lúc hoàng hôn, có chim sẻ đậu mái, đèn lồng, tiếng quân va và nhạc đàn tranh. Còn gọi là slot mạt chược, nổ hũ vui, mahjong slot, cascade slot.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ù Phát Tài</title>
+<meta name="claude:search" content="Game quay quân mạt chược giải trí bằng xu ảo, không nạp tiền và không đổi thưởng. Người chơi quay bàn 5×5 quân bài, quân thắng nổ vỡ, quân mới rơi xuống và hệ số nhân tăng dần. Cảnh lầu ngói đỏ bên hồ lúc hoàng hôn, có chim sẻ đậu mái, đèn lồng, tiếng nổ giòn, kèn mừng và nhạc đàn tranh có nhịp trống. Còn gọi là slot mạt chược, nổ hũ vui, mahjong slot, cascade slot.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#175765">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Ù Phát Tài">
+<link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;700&family=Dela+Gothic+One&display=swap">
 <style>
-:root{color-scheme:dark;--lac:#a8261f;--lac2:#6d1217;--jade:#0c5342;--ivory:#fbf0d6;--brass:#e0a63f;--w:min(100vw - 12px,560px,max(270px,(var(--vh,100vh) - 226px)/1.25))}
+:root{color-scheme:dark;--top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px);--lac:#a8261f;--lac2:#6d1217;--jade:#0c5342;--ivory:#fbf0d6;--brass:#e0a63f;--w:min(100vw - 12px,560px,max(236px,(var(--vh,100vh) - var(--top) - var(--bot) - 230px)/1.31))}
+/* svh: chiều cao còn thấy được khi thanh công cụ Safari đang mở */
+@supports(height:100svh){:root{--vh:100svh}}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}html{overflow-x:hidden}
+html,body{height:100%}html{overflow-x:hidden;overscroll-behavior:none}
 body{margin:0;background:#123f4a;color:var(--ivory);font:500 16px/1.35 "Be Vietnam Pro",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
 h1,h2,b,#gl{font-family:"Dela Gothic One","Arial Black",sans-serif;font-weight:400}
 #scene{position:fixed;top:0;right:0;bottom:0;left:0;width:100%;height:100%;z-index:-1}
 #night,#stars{opacity:0;transition:opacity 1.4s}.free #night{opacity:.78}.free #stars{opacity:1}
 #fx{position:fixed;top:0;right:0;bottom:0;left:0;width:100%;height:100%;pointer-events:none;z-index:5}
-main{overflow:hidden;min-height:100%;display:grid;justify-content:center;align-content:center;grid-template-columns:var(--w);padding:4px 0 0}
-#house{position:relative}
-#roof{display:block;width:112%;margin:0 -6% -1px}
-h1{position:absolute;left:50%;top:calc(var(--w)*.083);transform:translateX(-50%);margin:0;padding:.14em .7em .24em;font-size:calc(var(--w)*.062);line-height:1.1;white-space:nowrap;background:#2b1512;border:2px solid var(--brass);border-radius:6px;box-shadow:0 4px 0 #0006}
-.bird{position:absolute;width:13%;top:calc(var(--w)*.002)}.bird:nth-of-type(1){left:8%}.bird:nth-of-type(2){right:8%;transform:scaleX(-1)}
+main{overflow:hidden;min-height:var(--vh,100vh);display:grid;justify-content:center;grid-template-columns:var(--w);grid-template-rows:1fr auto;padding:calc(4px + var(--top)) 0 0}
+#house{position:relative;align-self:end}
+#roof{display:block;width:112%;height:calc(var(--w)*.186);margin:0 -6% -1px}
+h1{position:absolute;left:50%;top:calc(var(--w)*.052);transform:translateX(-50%);margin:0;padding:.14em .7em .24em;font-size:calc(var(--w)*.07);line-height:1.1;white-space:nowrap;background:#2b1512;border:2px solid var(--brass);border-radius:6px;box-shadow:0 4px 0 #0006}
+.bird{position:absolute;width:13%;top:calc(var(--w)*-.014)}.bird:nth-of-type(1){left:8%}.bird:nth-of-type(2){right:8%;transform:scaleX(-1)}
+#house.shake{animation:shake .22s}#house.quake{animation:shake .15s 3}@keyframes shake{25%{transform:translate(-3px,2px)}75%{transform:translate(3px,-2px)}}
 canvas.hop{animation:hop .35s 3}@keyframes hop{50%{margin-top:-12px}}
-#eave{display:flex;justify-content:space-around;height:calc(var(--w)*.135);padding:0 9%;background:linear-gradient(#3a0c10,#5a1014);border-inline:calc(var(--w)*.024) solid var(--lac)}
+#eave{display:flex;justify-content:space-around;height:calc(var(--w)*.128);padding:0 9%;background:linear-gradient(#3a0c10,#5a1014);border-inline:calc(var(--w)*.024) solid var(--lac)}
 .lamp{position:relative;width:calc(var(--w)*.125);height:calc(var(--w)*.1);margin-top:calc(var(--w)*.016);display:grid;place-items:center;font:400 calc(var(--w)*.047)/1 "Dela Gothic One","Arial Black",sans-serif;color:#d79a83;border-radius:42%;background:repeating-linear-gradient(90deg,#0002 0 2px,#0000 2px 9px),radial-gradient(#7c2420,#54141a)}
 .lamp::before,.lamp::after{content:"";position:absolute;left:28%;right:28%;height:9%;background:#9c6a2a;border-radius:2px}.lamp::before{top:-4%}.lamp::after{bottom:-4%}
 .lamp.on{color:#5c0f12;background:repeating-linear-gradient(90deg,#b4300022 0 2px,#0000 2px 9px),radial-gradient(#fff3b5,#ffb545 60%,#ee6b2c);box-shadow:0 0 26px 5px #ffae4599}
@@ -31,16 +38,16 @@ canvas.hop{animation:hop .35s 3}@keyframes hop{50%{margin-top:-12px}}
 #sash{display:grid;align-content:center;justify-items:center;height:52px;text-align:center;border:2px solid var(--brass);border-radius:26px;background:linear-gradient(#c4362a,#7b151a);box-shadow:inset 0 2px 0 #f0846a88,inset 0 -8px 14px #4a0a1088;overflow:hidden}
 #say{font-size:14px;line-height:1.2}#won{font-size:23px;line-height:1.1;color:#ffe08a;text-shadow:0 2px 0 #5a1014}#won:empty{display:none}#won:not(:empty)+#say{font-size:13px;color:#ffdcc4}
 #won.pop{animation:won .32s}@keyframes won{40%{transform:scale(1.28)}}
-#desk{position:relative;width:min(100vw,600px);justify-self:center;padding:10px 12px 8px;background:linear-gradient(var(--lac),var(--lac2));border-top:3px solid var(--brass);box-shadow:inset 0 3px 0 #5a1014}
+#desk{position:relative;width:min(100vw,600px);justify-self:center;padding:10px 12px calc(8px + var(--bot));background:linear-gradient(var(--lac),var(--lac2));border-top:3px solid var(--brass);box-shadow:inset 0 3px 0 #5a1014}
 button{font:inherit;color:var(--ivory);min-height:44px;padding:0;border:0;background:none;cursor:pointer;touch-action:manipulation}
 button:disabled{opacity:.4;cursor:default}button:focus-visible{outline:3px solid #fff;outline-offset:2px;border-radius:12px}
 svg.i{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .disc{display:grid;place-items:center;width:44px;height:44px;margin:0 auto;border-radius:50%;background:linear-gradient(#7e1a1d,#3f090e);border:2px solid var(--brass);box-shadow:0 3px 0 #2c060a,inset 0 2px 3px #e4694d88}
 button:active .disc{transform:translateY(2px);box-shadow:0 1px 0 #2c060a}
 button[aria-pressed=true] .disc{color:#5a1206;background:linear-gradient(#fff0b0,#e9a93c)}
-.keys{display:grid;grid-template-columns:1fr 1fr 112px 1fr 1fr;gap:4px;align-items:center}
+.keys{display:grid;grid-template-columns:1fr 1fr 106px 1fr 1fr;gap:4px;align-items:center}
 .cap{display:block;margin:5px -8px 0;white-space:nowrap;font-size:13px;line-height:1.1;color:#ffd9bd}
-#go{position:relative;width:112px;height:112px;border-radius:50%;-webkit-user-select:none;user-select:none}
+#go{position:relative;width:106px;height:106px;border-radius:50%;-webkit-user-select:none;user-select:none}
 #go:focus-visible{border-radius:50%}
 #go>*{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;border-radius:50%;pointer-events:none}
 #aura{background:radial-gradient(#ffd46acc 55%,#ff9a3c00 71%);animation:aura 2.4s ease-in-out infinite}@keyframes aura{0%,100%{transform:scale(.98);opacity:.45}50%{transform:scale(1.16);opacity:1}}
@@ -60,15 +67,15 @@ button[aria-pressed=true] .disc{color:#5a1206;background:linear-gradient(#fff0b0
 #over h2{margin:0;font-size:min(12vw,84px);line-height:1.1;color:#ffd35c;text-shadow:0 3px 0 #a8261f,0 7px 0 #5a1014}
 #over b{font-size:min(10vw,64px)}#over p{margin:6px 0 0;font-size:18px}
 #over.on h2{animation:pop .5s cubic-bezier(.2,1.7,.4,1)}@keyframes pop{0%{transform:scale(.3)}}
-dialog{width:min(620px,100vw - 24px);max-height:calc(var(--vh,100vh)*.88);border:0;border-radius:16px;padding:20px;background:#fbf0d6;color:#34150f;overflow:auto}
+dialog{width:min(620px,100vw - 24px);max-height:calc(var(--vh,100vh)*.8);border:0;border-radius:16px;padding:20px;background:#fbf0d6;color:#34150f;overflow:auto}
 dialog:not([open]){display:none}dialog[open]{position:fixed;top:0;right:0;bottom:0;left:0;height:fit-content;margin:auto;z-index:9}
 dialog::backdrop{background:#1a0608b0}dialog h2{margin:0 0 4px;font-size:26px}dialog p{margin:8px 0}
 #pays{display:grid;grid-template-columns:repeat(auto-fill,minmax(164px,1fr));gap:10px;margin:14px 0}
 #pays div{display:grid;grid-template-columns:50px 1fr;gap:10px;align-items:center;font-size:14px}#pays img{width:50px}
 dialog button{background:var(--lac);width:100%;border-radius:10px}
 @media(min-aspect-ratio:1/1) and (min-width:660px){
-:root{--w:min(100vw - 300px,640px,max(290px,(var(--vh,100vh) - 86px)/1.26))}
-main{grid-template-columns:var(--w) 244px;gap:24px;align-items:end;padding:6px 0}
+:root{--w:min(100vw - 300px,640px,max(236px,(var(--vh,100vh) - var(--top) - var(--bot) - 86px)/1.32))}
+main{grid-template-columns:var(--w) 244px;grid-template-rows:auto;align-content:center;gap:24px;align-items:end;padding:calc(6px + var(--top)) env(safe-area-inset-right,0px) calc(6px + var(--bot)) env(safe-area-inset-left,0px)}
 #msg{border-bottom:calc(var(--w)*.024) solid var(--lac);border-radius:0 0 14px 14px}
 #desk{width:100%;padding:18px 14px 14px;border:3px solid var(--brass);border-radius:20px;box-shadow:0 14px 30px #0008}
 .keys{grid-template-columns:repeat(4,1fr);gap:18px 2px}#go{grid-column:1/-1;grid-row:1;justify-self:center;width:150px;height:150px}#gl{font-size:42px}#gl.sm{font-size:20px}
@@ -100,7 +107,7 @@ main{grid-template-columns:var(--w) 244px;gap:24px;align-items:end;padding:6px 0
 </svg>
 <main>
 <section id="house" aria-label="Bàn quay">
-<svg id="roof" viewBox="0 0 640 128" aria-hidden="true">
+<svg id="roof" viewBox="0 0 640 128" preserveAspectRatio="none" aria-hidden="true">
 <defs><linearGradient id="tl" x2="0" y2="1"><stop stop-color="#e2533a"/><stop offset="1" stop-color="#8e1c1c"/></linearGradient></defs>
 <path fill="#5a1014" d="M40 102H600V128H40Z"/>
 <path fill="url(#tl)" d="M2 66C18 92 70 88 118 62C148 46 160 30 172 18H468C480 30 492 46 522 62C570 88 622 92 638 66C636 106 606 116 560 116H80C34 116 4 106 2 66Z"/>
@@ -109,7 +116,7 @@ main{grid-template-columns:var(--w) 244px;gap:24px;align-items:end;padding:6px 0
 <path fill="#1b6b56" d="M160 8C150 4 146-2 150 0C162 8 178 10 190 10H450C462 10 478 8 490 0C494-2 490 4 480 8L470 24H170Z"/>
 </svg>
 <canvas class="bird" width="160" height="160" aria-hidden="true"></canvas><canvas class="bird" width="160" height="160" aria-hidden="true"></canvas>
-<h1>Lầu Chim Sẻ</h1>
+<h1>Ù Phát Tài</h1>
 <div id="eave" aria-label="Hệ số nhân"></div>
 <div id="well"><canvas id="reels" role="img" aria-label="Năm cột quân mạt chược"></canvas></div>
 <div id="msg"><button id="help" aria-label="Bảng thưởng"><span class="disc"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3Z"/><path d="M9 9h6M9 13h6"/></svg></span></button>

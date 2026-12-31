@@ -1,6 +1,6 @@
 // Vẽ quân bài bằng canvas. Mặt quân dùng hệ toạ độ 100 x 128, gốc ở góc trên trái.
 const INK = { red: '#b3201f', green: '#11694a', blue: '#1d3f86', dark: '#1c2233' };
-const NAMES = { fa: 'Phát', zhong: 'Trung', bai: 'Bạch', wan: 'Bát vạn', tong5: 'Ngũ văn', suo5: 'Ngũ sách', tong2: 'Nhị văn', suo3: 'Tam sách', tong1: 'Nhất văn', wild: 'Wild', scatter: 'Chim sẻ' };
+const NAMES = { fa: 'Phát', zhong: 'Trung', bai: 'Bạch', wan: 'Bát vạn', dong: 'Đông', tay: 'Tây', tong5: 'Ngũ văn', suo5: 'Ngũ sách', tong2: 'Nhị văn', suo3: 'Tam sách', tong1: 'Nhất văn', wild: 'Wild', scatter: 'Quân Ù' };
 const PATHS = Object.fromEntries(Object.entries(GLYPH).map(([k, d]) => [k, new Path2D(d)]));
 const TAU = Math.PI * 2;
 if (!CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) { // iOS dưới 16
@@ -65,6 +65,8 @@ const FACE = {
   fa: (g, c) => glyph(g, 'fa', 50, 64, 86, c || INK.green),
   zhong: (g, c) => glyph(g, 'zhong', 50, 64, 92, c || INK.red),
   wan: (g, c) => { glyph(g, 'ba', 50, 32, 54, c || INK.dark); glyph(g, 'wan', 50, 87, 62, c || INK.red); },
+  dong: g => glyph(g, 'dong', 50, 64, 86, INK.dark),
+  tay: g => glyph(g, 'tay', 50, 64, 84, INK.blue),
   bai: g => {
     const box = (x, y, w, h, r, lw) => { g.strokeStyle = INK.blue; g.lineWidth = lw; g.beginPath(); g.roundRect(x, y, w, h, r); g.stroke(); };
     box(15, 17, 70, 94, 7, 6.5); box(27, 29, 46, 70, 3, 2.6);
@@ -82,17 +84,25 @@ const FACE = {
   suo3: g => { stick(g, 50, 36, 46, INK.blue); stick(g, 28, 91, 46, INK.green); stick(g, 72, 91, 46, INK.green); },
   suo5: g => { stick(g, 24, 36, 46, INK.green); stick(g, 76, 36, 46, INK.blue); stick(g, 50, 64, 46, INK.red); stick(g, 24, 92, 46, INK.blue); stick(g, 76, 92, 46, INK.green); },
   wild: g => { blossom(g, 50, 51, 43); label(g, 'WILD', '#7c1218'); },
-  scatter: g => {
-    disc(g, 60, 42, 34, '#ffd9a0');
-    bar(g, 'M2 94 C30 89 66 93 98 86', '#5d7d3a', 7); bar(g, 'M2 92 C30 87 66 91 98 84', '#9dbb62', 2);
-    g.save(); g.translate(4, 4); g.scale(.96, .96); sparrow(g); g.restore();
-    label(g, 'QUAY', '#fff3d6');
+  scatter: g => { // chữ Hồ (Ù) mạ vàng trên huy hiệu sơn đỏ
+    const gold = g.createLinearGradient(0, 6, 0, 122); [[0, '#fffbd6'], [.38, '#ffd84f'], [.56, '#e8971f'], [.74, '#ffe27a'], [1, '#c9701a']].forEach(c => gold.addColorStop(...c));
+    const halo = g.createRadialGradient(50, 64, 6, 50, 64, 64); halo.addColorStop(0, '#ffb03a'); halo.addColorStop(.55, '#e2451f'); halo.addColorStop(1, 'rgba(178,24,24,0)');
+    disc(g, 50, 64, 64, halo);
+    for (let i = 0; i < 18; i++) { // tia sáng dài ngắn xen kẽ
+      const a = i * TAU / 18, r = i % 2 ? 52 : 63; g.fillStyle = i % 2 ? 'rgba(255,226,130,.45)' : 'rgba(255,205,84,.7)';
+      g.beginPath(); g.moveTo(50, 64); g.lineTo(50 + Math.cos(a - .06) * r, 64 + Math.sin(a - .06) * r); g.lineTo(50 + Math.cos(a + .06) * r, 64 + Math.sin(a + .06) * r); g.fill();
+    }
+    disc(g, 50, 64, 44, 'rgba(150,14,20,.72)');
+    g.save(); g.translate(50, 64); g.scale(1.16, 1.16); g.lineJoin = 'round';
+    g.lineWidth = 13; g.strokeStyle = '#5c0a10'; g.stroke(PATHS.hu); g.lineWidth = 7; g.strokeStyle = '#ffeeb0'; g.stroke(PATHS.hu); g.lineWidth = 3.5; g.strokeStyle = '#a8260f'; g.stroke(PATHS.hu); g.restore();
+    glyph(g, 'hu', 50, 64, 116, gold);
+    for (const [x, y, r] of [[-6, 20, 7], [106, 30, 5], [101, 108, 7], [2, 112, 4.5]]) blob(g, `M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}Z`, '#fffbe0');
   },
 };
 const SKIN = { // mặt sáng, mặt tối, cạnh trên, lưng
   base: ['#fffaec', '#ecdcb8', '#cdb788', '#0f6a50', '#07382c'],
   wild: ['#fff1b4', '#e9b244', '#b67a1e', '#a3211f', '#5d0f14'],
-  scatter: ['#8fd0cf', '#2f8390', '#1d5a68', '#d9862f', '#7d3f12'],
+  scatter: ['#e8402c', '#8e1118', '#ffd257', '#d98a1f', '#6d3a08'],
 };
 
 // Quân nằm trên bàn, nhìn hơi từ phía dưới: mặt ngà, cạnh ngà, rồi lưng ngọc.

@@ -65,6 +65,45 @@ const SYNTH = {
     const k = rand(.9, 1.12), hit = SYNTH.modes(sr, .5, [[2540 * k, .5, .1], [4130 * k, .6, .13], [6870 * k, .4, .08], [9340 * k, .25, .05]], .2, .001);
     return SYNTH.mix(sr, .55, [[hit, 0, .7], [hit, rand(.05, .08), .35]]);
   },
+  bell(sr) { // chuông thuỷ tinh, nốt gốc 1000 Hz, đổi cao độ bằng tốc độ phát
+    return SYNTH.modes(sr, 1.3, [[1000, .8, .42], [1003, .35, .5], [2004, .3, .22], [2760, .28, .12], [5404, .16, .05], [8930, .08, .02]], .12, .001);
+  },
+  marimba(sr) { return SYNTH.modes(sr, .6, [[500, 1, .13], [1000, .18, .07], [1960, .4, .035], [4600, .14, .01]], .18, .002); },
+  sweep(sr, dur, f0, f1, dec, noise = 0) { // sóng sin trượt cao độ
+    const out = new Float32Array(sr * dur | 0); let p = 0;
+    for (let i = 0; i < out.length; i++) { const t = i / sr, u = i / out.length; p += 6.2832 * f0 * (f1 / f0) ** Math.min(1, u * 2) / sr; out[i] = (Math.sin(p) + noise * rand(-1, 1) * Math.exp(-t / .004)) * Math.min(1, t / .002) * Math.exp(-t / dec); }
+    return out;
+  },
+  kick(sr) { return SYNTH.sweep(sr, .34, 190, 44, .1, .5); },
+  pop(sr) { return SYNTH.sweep(sr, .13, 340, 1150, .035, .15); },
+  tick(sr) { return SYNTH.modes(sr, .07, [[2100, .8, .011], [3350, .5, .007]], .3, .001); },
+  air(sr, dur, f0, f1, shape) { // tiếng gió: nhiễu qua bộ lọc dải thông trượt
+    const out = new Float32Array(sr * dur | 0); let lo = 0, band = 0;
+    for (let i = 0; i < out.length; i++) { const u = i / out.length, k = 2 * Math.sin(Math.PI * f0 * (f1 / f0) ** u / sr); lo += k * band; band += k * (rand(-1, 1) - lo - .45 * band); out[i] = band * shape(u); }
+    return out;
+  },
+  whoosh(sr) { return SYNTH.air(sr, .42, 500, 4200, u => Math.sin(Math.PI * u) ** 1.5); },
+  hat(sr) { return SYNTH.air(sr, .07, 9000, 9000, u => Math.exp(-u * 6)); },
+  clap(sr) { const n = SYNTH.air(sr, .16, 1500, 1300, u => Math.exp(-u * 7)); return SYNTH.mix(sr, .2, [[n, 0, .5], [n, .011, .5], [n, .023, .9]]); },
+  riser(sr) { // hồi hộp khi chờ đủ quân Ù
+    const out = SYNTH.air(sr, 1.5, 400, 5000, u => u * u * .8 * (1 - Math.max(0, u - .96) * 25)); let p = 0;
+    for (let i = 0; i < out.length; i++) { const u = i / out.length; p += 6.2832 * 220 * 4 ** u / sr; out[i] += .3 * u * Math.sin(p) * (.6 + .4 * Math.sin(i / sr * 75)) * (1 - Math.max(0, u - .96) * 25); }
+    return out;
+  },
+  boom(sr) { // quân nổ: cú đấm trầm, mảnh vỡ và lấp lánh
+    const parts = [[SYNTH.sweep(sr, .5, 150, 38, .15, .8), 0, .95], [SYNTH.shatter(sr), 0, .42], [SYNTH.pop(sr), .01, .4]], b = SYNTH.bell(sr).filter((_, i) => i % 3 === 0);
+    for (let i = 0; i < 7; i++) parts.push([b, .04 + i * .035 + rand(0, .02), .13 - i * .012]);
+    return SYNTH.mix(sr, .8, parts);
+  },
+  brass(sr, notes, dur = .8) { // kèn hợp âm: sóng răng cưa lệch pha qua bộ lọc mở rồi khép
+    const out = new Float32Array(sr * dur | 0), v = notes.flatMap(n => [-.09, .02, .1].map(d => ({ p: Math.random(), w: midi(n + d) / sr }))); let a = 0, b = 0;
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sr; let x = 0; for (const o of v) { o.p += o.w; if (o.p >= 1) o.p--; x += 2 * o.p - 1; }
+      const k = 1 - Math.exp(-6.2832 * (500 + 4200 * Math.min(1, t / .025) * Math.exp(-t / .3)) / sr); a += k * (x - a); b += k * (a - b);
+      out[i] = b * Math.min(1, t / .008) * Math.min(1, (dur - t) / .15) * (.45 + .55 * Math.exp(-t / .22));
+    }
+    return out;
+  },
   chirp(sr) { // tiếng chim sẻ: các nốt ngắn quét cao độ
     const out = new Float32Array(sr * .95 | 0); let at = 0;
     for (let n = 0; n < 5; n++) {
@@ -88,43 +127,66 @@ const TUNE = [[74, 1], [76, 1], [79, 2], [81, 1], [79, 1], [76, 2], [74, 1], [71
   [69, 1], [71, 1], [74, 2], [76, 1], [79, 1], [76, 2], [74, 1], [71, 1], [69, 1], [67, 1], [67, 3], [0, 1]];
 const BASS = [43, 50, 40, 47, 48, 43, 50, 50, 43, 40, 45, 50, 48, 50, 43, 43]; // mỗi nốt bốn phách
 
-function makeSound(ctx) {
+function makeSound(ctx, lazy) {
   const sr = ctx.sampleRate, bank = {}, strings = {};
   const buf = d => {
     const peak = d.reduce((a, v) => Math.max(a, Math.abs(v)), 0) || 1;
     const b = ctx.createBuffer(1, d.length, sr), o = b.getChannelData(0); d.forEach((v, i) => o[i] = v / peak); return b;
   };
-  for (const [k, n] of Object.entries({ clack: 7, thunk: 3, shatter: 3, drum: 1, gong: 1, coin: 4, chirp: 3 })) bank[k] = Array.from({ length: n }, () => buf(SYNTH[k](sr)));
+  const todo = Object.entries({ clack: 6, drum: 1, gong: 1, coin: 4, chirp: 3, bell: 1, marimba: 1, kick: 1, pop: 1, tick: 1, whoosh: 1, hat: 1, clap: 1, riser: 1, boom: 3, thunk: 3 });
+  // Dựng từng tiếng một để máy yếu không khựng lúc mở trang
+  const next = () => { const [k, n] = todo.shift(); bank[k] = Array.from({ length: n }, () => buf(SYNTH[k](sr))); if (todo.length && lazy) setTimeout(next, 12); };
+  if (lazy) next(); else while (todo.length) next();
 
-  const out = ctx.createDynamicsCompressor(), sfx = ctx.createGain(), music = ctx.createGain(), room = ctx.createConvolver(), wet = ctx.createGain();
-  out.threshold.value = -14; out.ratio.value = 5; music.gain.value = .3; wet.gain.value = .32;
+  const out = ctx.createDynamicsCompressor(), duck = ctx.createGain(), sfx = ctx.createGain(), music = ctx.createGain(), room = ctx.createConvolver(), wet = ctx.createGain();
+  out.threshold.value = -14; out.ratio.value = 5; music.gain.value = .3; wet.gain.value = .24;
   const ir = ctx.createBuffer(2, sr * 1.5, sr); // phòng gỗ vang khoảng 1,5 giây
   for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < d.length; i++) { const t = i / sr; lp += (.55 * Math.exp(-t * 2) + .06) * (rand(-1, 1) - lp); d[i] = lp * Math.exp(-t / .26); } }
   room.buffer = ir;
-  sfx.connect(out); music.connect(out); sfx.connect(room); music.connect(room); room.connect(wet); wet.connect(out); out.connect(ctx.destination);
+  sfx.connect(out); music.connect(duck); duck.connect(out); sfx.connect(room); duck.connect(room); room.connect(wet); wet.connect(out); const vol = ctx.createGain(); vol.gain.value = .88; out.connect(vol); vol.connect(ctx.destination);
 
   function start(b, bus, vol, pan, rate, at) {
     const s = ctx.createBufferSource(), g = ctx.createGain(), p = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain(); // iOS dưới 14.1 không có pan
     s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol; if (p.pan) p.pan.value = pan; s.connect(g); g.connect(p); p.connect(bus); s.start(at); return s;
   }
-  const play = (k, { vol = .6, pan = 0, rate = rand(.95, 1.05), delay = 0 } = {}) => start(bank[k][Math.random() * bank[k].length | 0], sfx, vol, pan, rate, ctx.currentTime + delay);
+  const play = (k, { vol = .6, pan = 0, rate = rand(.95, 1.05), delay = 0 } = {}) => bank[k] && start(bank[k][Math.random() * bank[k].length | 0], sfx, vol, pan, rate, ctx.currentTime + delay);
   function note(n, at, vol = .5, bus = sfx, pan = 0) {
     const s = start(strings[n] || (strings[n] = buf(SYNTH.pluck(sr, midi(n)))), bus, vol, pan, 1, at);
     if (vol > .3) for (let i = 0; i < 8; i++) s.playbackRate.linearRampToValueAtTime(1 + (i % 2 ? .006 : -.002), at + .22 + i * .09); // nhấn dây
   }
-  const run = (notes, gap = .07, vol = .5) => notes.forEach((n, i) => note(n, ctx.currentTime + i * gap, vol, sfx, i / notes.length - .5));
-
+  // Nốt chuông và marimba: cùng một mẫu, phát nhanh chậm theo cao độ
+  const tone = (k, n, o) => play(k, { ...o, rate: midi(n) / (k === 'bell' ? 1000 : 500) });
+  const run = (notes, gap = .07, vol = .5) => notes.forEach((n, i) => { const o = { vol: vol * .75, delay: i * gap, pan: i / notes.length - .5 }; tone('bell', n + 12, o); tone('marimba', n, { ...o, vol }); });
+  const hush = sec => { const g = duck.gain, t = ctx.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(.15, t, .05); g.setTargetAtTime(1, t + sec, .5); };
+  const FAN = [[55, 62, 67, 71], [60, 64, 67, 72], [62, 66, 69, 74], [67, 71, 74, 79]], stabs = [];
+  function fanfare(tier) { // kèn mừng: ba nốt lấy đà rồi hợp âm kết
+    const seq = [[0, 0], [0, .17], [1, .34], [2, .6], [3, .86]], all = tier ? [...seq, [1, 1.5], [2, 1.76], [3, 2.02]] : seq;
+    hush(all[all.length - 1][1] + 1.4);
+    all.forEach(([c, t], j) => {
+      const b = stabs[c] || (stabs[c] = buf(SYNTH.brass(sr, FAN[c], c === 3 ? 1.5 : .5))); start(b, sfx, .5, 0, 1, ctx.currentTime + t);
+      play('kick', { vol: .85, rate: 1, delay: t }); play('clap', { vol: .3, delay: t });
+      FAN[c].forEach((n, q) => tone('bell', n + 12, { vol: .2, delay: t + q * .035, pan: q / 3 - .5 }));
+    });
+  }
   let i = 0, bar = 0, tm = 0, tb = 0, fast = false;
   function tick() { // gọi định kỳ, xếp lịch trước 0,3 giây
-    const beat = fast ? .36 : .5, now = ctx.currentTime;
+    if (todo.length) return;
+    const beat = fast ? .4 : .48, now = ctx.currentTime;
     if (tm < now - 1) tm = tb = now + .1, i = bar = 0;
-    while (tm < now + .3) { const [n, d] = TUNE[i++ % TUNE.length]; if (n) { note(n, tm, .5, music, .15); if (d >= 2) note(n - 12, tm + .03, .22, music, .1); } tm += d * beat; }
+    while (tm < now + .3) {
+      const [n, d] = TUNE[i++ % TUNE.length];
+      if (n) { note(n, tm, .5, music, .15); start(bank.marimba[0], music, .3, -.2, midi(n) / 500, tm); if (d >= 2) note(n - 12, tm + beat, .22, music, .1); }
+      tm += d * beat;
+    }
     while (tb < now + .3) {
       const b = BASS[bar++ % BASS.length]; [0, 7, 12, 7].forEach((x, j) => note(b + x, tb + j * beat, j ? .2 : .42, music, -.25));
-      if (fast) for (const j of [0, 1.5, 2, 3]) start(bank.drum[0], music, j ? .4 : .8, 0, j ? 1.3 : 1, tb + j * beat);
+      const hit = (k, j, v, r = 1) => start(bank[k][0], music, v, 0, r, tb + j * beat);
+      hit('kick', 0, .7); hit('kick', 2, .7); hit('clap', 1, .22); hit('clap', 3, .22);
+      for (let j = .5; j < 4; j++) hit('hat', j, .16);
+      if (fast) { hit('kick', 2.5, .5); for (let j = 0; j < 4; j += .5) hit('tick', j, .12, 1.4); hit('drum', 3.5, .5, 1.3); }
       tb += 4 * beat;
     }
   }
-  return { play, note, run, tick, sfx, music, out, setFast(v) { fast = v; } };
+  return { play, note, tone, run, fanfare, hush, tick, sfx, music, out, setFast(v) { fast = v; } };
 }
 if (typeof module !== 'undefined') module.exports = { SYNTH };
