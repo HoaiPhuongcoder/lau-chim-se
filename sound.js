@@ -104,19 +104,6 @@ const SYNTH = {
     }
     return out;
   },
-  chirp(sr) { // tiếng chim sẻ: các nốt ngắn quét cao độ
-    const out = new Float32Array(sr * .95 | 0); let at = 0;
-    for (let n = 0; n < 5; n++) {
-      const len = rand(.05, .085), hi = rand(4700, 5600), lo = rand(3000, 3500); let p = 0;
-      for (let i = 0; i < len * sr; i++) {
-        const u = i / (len * sr), f = u < .3 ? lo + (hi - lo) * u / .3 : hi - (hi - lo) * .8 * (u - .3) / .7;
-        p += 6.2832 * (f + 140 * Math.sin(u * 40)) / sr;
-        out[(at * sr | 0) + i] = Math.sin(Math.PI * u) ** .7 * (Math.sin(p) + .18 * Math.sin(2 * p)) * .7;
-      }
-      at += len + rand(.05, .13);
-    }
-    return out;
-  },
 };
 
 const midi = n => 440 * 2 ** ((n - 69) / 12);
@@ -133,7 +120,7 @@ function makeSound(ctx, lazy) {
     const peak = d.reduce((a, v) => Math.max(a, Math.abs(v)), 0) || 1;
     const b = ctx.createBuffer(1, d.length, sr), o = b.getChannelData(0); d.forEach((v, i) => o[i] = v / peak); return b;
   };
-  const todo = Object.entries({ clack: 6, drum: 1, gong: 1, coin: 4, chirp: 3, bell: 1, marimba: 1, kick: 1, pop: 1, tick: 1, whoosh: 1, hat: 1, clap: 1, riser: 1, boom: 3, thunk: 3 });
+  const todo = Object.entries({ clack: 6, drum: 1, gong: 1, coin: 4, bell: 1, marimba: 1, kick: 1, pop: 1, tick: 1, whoosh: 1, hat: 1, clap: 1, riser: 1, boom: 3, thunk: 3 });
   // Dựng từng tiếng một để máy yếu không khựng lúc mở trang
   const next = () => { const [k, n] = todo.shift(); bank[k] = Array.from({ length: n }, () => buf(SYNTH[k](sr))); if (todo.length && lazy) setTimeout(next, 12); };
   if (lazy) next(); else while (todo.length) next();

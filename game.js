@@ -33,65 +33,92 @@ const wait = ms => tween(ms, () => {});
 
 // ---- Vẽ cột ----
 const cv = $('reels'), g = cv.getContext('2d'), fx = $('fx'), f = fx.getContext('2d');
-const RATIO = 1.04;
-let cw = 0, ch = 0, dpr = 1, sprites = {}, smears = {};
-const tile = s => ({ s, dy: 0, a: 1, k: 1, glow: 0 });
-const cols = Array.from({ length: COLS }, (_, c) => ({ tiles: Array.from({ length: ROWS }, () => tile(draw(c))), strip: null, pos: 0, blur: 0, hot: 0 }));
+const RATIO = 1.12, PEEK = .15, FW = 1.3, FH = 1.5; // khung ảnh mỗi quân, tính theo bề rộng ô
+const sheet = new Image();
+let cw = 0, ch = 0, dpr = 1, sprites = {}, smears = {}, darks = {}, halo, orb;
+const solo = s => s === 'wild' || s === 'scatter'; // thỏi vàng và quân Ù đứng riêng, không nằm trên thân quân bài
+const tile = s => ({ s, dy: 0, a: 1, k: 1, glow: 0, dim: 0, w: 1 });
+const cols = Array.from({ length: COLS }, (_, c) => ({ tiles: Array.from({ length: ROWS }, () => tile(draw(c))), strip: null, pos: 0, blur: 0, hot: 0, peek: [draw(c), draw(c)] }));
 
 function build() {
   if (!(window.CSS && CSS.supports('height', '100svh'))) document.documentElement.style.setProperty('--vh', innerHeight + 'px'); // iOS dưới 15.4
-  const w = cv.clientWidth; if (!w) return;
+  const w = cv.clientWidth; if (!w || !sheet.naturalWidth) return;
   dpr = Math.min(devicePixelRatio || 1, 2);
   cw = w / COLS; ch = cw * RATIO;
-  cv.width = Math.round(w * dpr); cv.height = Math.round(ch * ROWS * dpr);
-  const W = Math.round(cw * dpr), H = Math.round(ch * dpr), pad = W * .04;
-  for (const s of SYMS) {
-    const c = sprites[s] = Object.assign(document.createElement('canvas'), { width: W, height: Math.round(H * 1.06) }), q = c.getContext('2d');
-    q.translate(pad, H * .02); paintTile(q, s, W - pad * 2, H * .95);
-    const m = smears[s] = Object.assign(document.createElement('canvas'), { width: W, height: Math.round(H * 1.5) }), z = m.getContext('2d');
-    for (let i = 0; i < 9; i++) { z.globalAlpha = 1 / (i + 1); z.drawImage(c, 0, H * .055 * i); }
-  }
+  cv.width = Math.round(w * dpr); cv.height = Math.round(ch * (ROWS + PEEK * 2) * dpr);
+  const W = Math.round(cw * FW * dpr), H = Math.round(cw * FH * dpr), sw = sheet.width / 7, sh = sheet.height / 4, off = Math.round(ch * .3 * dpr);
+  const make = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const q = c.getContext('2d'); q.imageSmoothingQuality = 'high'; return [c, q]; };
+  ATLAS.forEach((s, i) => {
+    const [c, q] = make(W, H); if (solo(s)) { q.shadowColor = 'rgba(0,14,8,.7)'; q.shadowBlur = cw * .07 * dpr; q.shadowOffsetY = cw * .045 * dpr; } q.drawImage(sheet, i % 7 * sw, (i / 7 | 0) * sh, sw, sh, 0, 0, W, H); sprites[s] = c;
+    const [d, e] = make(W, H); e.drawImage(c, 0, 0); e.globalCompositeOperation = 'source-atop'; e.fillStyle = 'rgba(8,14,12,.62)'; e.fillRect(0, 0, W, H); darks[s] = d;
+    const [m, z] = make(W, H + off * 2); for (let k = 0; k < 13; k++) { z.globalAlpha = 1 / (k + 1); z.drawImage(c, 0, off * k / 6); } smears[s] = m;
+  });
+  const [hc, h] = make(W, H); h.shadowColor = '#ffc94a'; h.shadowBlur = cw * .13 * dpr; h.fillStyle = '#ffe08a'; h.beginPath();
+  h.rect(cw * .2 * dpr, cw * .2 * dpr, cw * .9 * dpr, cw * 1.1 * dpr); for (let k = 0; k < 3; k++) h.fill(); halo = hc;
+  const [oc, o] = make(W, H), z = o.createRadialGradient(W / 2, H / 2, W * .2, W / 2, H / 2, W * .5); z.addColorStop(0, 'rgba(255,240,150,1)'); z.addColorStop(.55, 'rgba(255,196,50,.75)'); z.addColorStop(1, 'rgba(255,150,20,0)'); o.fillStyle = z; o.fillRect(0, 0, W, H); orb = oc;
   fx.width = innerWidth * Math.min(dpr, 1.5); fx.height = innerHeight * Math.min(dpr, 1.5);
   // Hình trong bảng thưởng dùng lại đúng quân bài đang chơi
-  document.querySelectorAll('#pays img').forEach(i => i.src = sprites[i.dataset.s].toDataURL());
+  document.querySelectorAll('#pays img').forEach(i => i.src = face(i.dataset.s));
 }
 
+// Cắt riêng quân bài khỏi lề trống để dùng trong bảng thưởng
+function face(s) { const c = document.createElement('canvas'), o = sprites[s]; c.width = o.width / FW; c.height = o.height * RATIO / FH; c.getContext('2d').drawImage(o, (c.width - o.width) / 2, (c.height - o.height) / 2); return c.toDataURL(); }
+
 function render() {
-  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
-  const put = (img, x, y, h) => g.drawImage(img, x, y, cw, h);
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.translate(0, PEEK * ch); // hé một phần hàng trên và dưới
+  const put = (img, cx, cy, h = FH * cw) => g.drawImage(img, cx - cw * FW / 2, cy - h / 2, cw * FW, h);
+  const live = [];
   cols.forEach((c, x) => {
-    if (c.hot) { g.fillStyle = `rgba(255,205,96,${.2 + .14 * Math.sin(performance.now() / 70)})`; g.fillRect(x * cw, 0, cw, ch * ROWS); }
+    const cx = (x + .5) * cw;
     if (c.strip) {
-      const D = c.strip.length - ROWS - 1;
-      for (let k = c.strip.length - 1; k >= 0; k--) {
-        const y = (k - 1 - D + c.pos) * ch; if (y < -ch * 1.5 || y > ch * ROWS) continue;
-        c.blur ? put(smears[c.strip[k]], x * cw, y - ch * .2, ch * 1.5) : put(sprites[c.strip[k]], x * cw, y, ch * 1.06);
+      const D = c.strip.length - ROWS - 2;
+      for (let k = 0; k < c.strip.length; k++) {
+        const cy = (k - .5 - D + c.pos) * ch; if (cy < -ch || cy > ch * (ROWS + 1)) continue;
+        if (c.blur) put(smears[c.strip[k]], cx, cy, smears[c.strip[k]].height / dpr); else { if (!solo(c.strip[k])) put(sprites.shadow, cx, cy); put(sprites[c.strip[k]], cx, cy); }
       }
-    } else for (let r = ROWS - 1; r >= 0; r--) {
-      const t = c.tiles[r]; if (!t || t.a <= 0) continue;
-      g.save(); g.globalAlpha = t.a; g.translate((x + .5) * cw, (r + .5) * ch + t.dy); g.scale(t.k, t.k);
-      if (t.glow) { g.fillStyle = `rgba(255,214,102,${t.glow})`; g.beginPath(); g.roundRect(-cw * .5, -ch * .5, cw, ch, cw * .16); g.fill(); }
-      if (t.s === 'scatter' && !calm) { // quân Ù luôn toả sáng nhịp nhàng
-        const p = .5 + .5 * Math.sin(performance.now() / 260 + x), z = g.createRadialGradient(0, 0, cw * .3, 0, 0, cw * .72);
-        z.addColorStop(0, `rgba(255,190,60,${.55 + .4 * p})`); z.addColorStop(1, 'rgba(255,120,30,0)'); g.fillStyle = z; g.fillRect(-cw * .75, -cw * .75, cw * 1.5, cw * 1.5); g.scale(1 + .035 * p, 1 + .035 * p);
-      }
-      g.drawImage(sprites[t.s], -cw / 2, -ch / 2, cw, ch * 1.06); g.restore();
-    }
+    } else [-1, ROWS].forEach((r, i) => { put(sprites[c.peek[i]], cx, (r + .5) * ch); g.globalAlpha = .5; put(darks[c.peek[i]], cx, (r + .5) * ch); g.globalAlpha = 1; });
+    if (!c.strip) c.tiles.forEach((t, r) => { if (t.a > 0) live.push([t, cx, (r + .5) * ch + t.dy, x]); });
   });
+  for (const [t, cx, cy] of live) if (!solo(t.s)) put(sprites.shadow, cx, cy); // bóng nằm dưới mọi quân
+  live.sort((a, b) => (a[0].glow > 0) - (b[0].glow > 0) || a[2] - b[2]);
+  cols.forEach((c, x) => { // cột đang chờ: ánh vàng và viền sáng chạy quanh
+    if (!c.hot) return;
+    const T = performance.now(), q = g.createLinearGradient(x * cw, 0, (x + 1) * cw, 0), a = .3 + .2 * Math.sin(T / 90);
+    q.addColorStop(0, `rgba(255,190,40,${a + .35})`); q.addColorStop(.3, `rgba(255,220,110,${a * .35})`); q.addColorStop(.7, `rgba(255,220,110,${a * .35})`); q.addColorStop(1, `rgba(255,190,40,${a + .35})`);
+    g.save(); g.fillStyle = q; g.fillRect(x * cw, -PEEK * ch, cw, cv.height / dpr);
+    g.lineWidth = cw * .06; g.strokeStyle = '#ffd23c'; g.shadowColor = '#ff9a1e'; g.shadowBlur = 18 * dpr; g.strokeRect(x * cw + 2, -PEEK * ch + 2, cw - 4, cv.height / dpr - 4);
+    g.setLineDash([ch * .8, ch * 1.6]); g.lineDashOffset = -T / 3; g.strokeStyle = '#fffbe0'; g.strokeRect(x * cw + 2, -PEEK * ch + 2, cw - 4, cv.height / dpr - 4); g.restore();
+  });
+  for (const [t, cx, cy, x] of live) {
+    g.save(); g.translate(cx, cy); g.scale(t.k * t.w, t.k);
+    if (t.s === 'scatter' && !calm) { // quân Ù luôn toả sáng nhịp nhàng
+      const p = .5 + .5 * Math.sin(performance.now() / 260 + x); g.globalAlpha = .5 + .45 * p; put(orb, 0, 0); g.globalAlpha = 1; g.scale(1.03 + .04 * p, 1.03 + .04 * p);
+    }
+    if (t.glow) { g.globalAlpha = Math.min(1, t.glow); put(solo(t.s) ? orb : halo, 0, 0); g.globalAlpha = 1; }
+    put(sprites[t.s], 0, 0);
+    if (t.dim) { g.globalAlpha = t.dim; put(darks[t.s], 0, 0); }
+    g.restore();
+  }
 }
 
 // ---- Mảnh vỡ và xu ----
 let bits = [];
-const at = (c, r) => { const b = cv.getBoundingClientRect(); return [b.left + (c + .5) * cw, b.top + (r + .5) * ch]; };
+const at = (c, r) => { const b = cv.getBoundingClientRect(); return [b.left + (c + .5) * cw, b.top + (r + PEEK + .5) * ch]; };
 function burst(c, r, s) {
   if (calm) return;
-  const [x, y] = at(c, r), skin = SKIN[s] || SKIN.base;
-  for (let i = 0; i < 11; i++) {
-    const a = Math.random() * TAU, v = rand(.08, .42) * cw / 60, n = 3 + (Math.random() * 3 | 0), R = cw * rand(.06, .17);
-    bits.push({ x: x + Math.cos(a) * cw * .25, y: y + Math.sin(a) * ch * .25, vx: Math.cos(a) * v, vy: Math.sin(a) * v - .25, a, va: rand(-.012, .012), life: rand(450, 850), c: pick([skin[0], skin[0], skin[1], skin[2], skin[3]]),
-      p: Array.from({ length: n }, (_, j) => { const q = (j + Math.random() * .6) * TAU / n, z = R * rand(.6, 1); return [Math.cos(q) * z, Math.sin(q) * z]; }) });
+  const [x, y] = at(c, r), n = 7, hx = cw * .47, hy = ch * .47, ox = rand(-.15, .15) * cw, oy = rand(-.15, .15) * cw, turn = rand(0, 1);
+  const edge = a => { const X = Math.cos(a), Y = Math.sin(a), k = Math.min(hx / Math.abs(X || 1e-6), hy / Math.abs(Y || 1e-6)); return [X * k, Y * k]; };
+  for (let i = 0; i < n; i++) { // nứt từ một điểm ra mép, mỗi mảnh giữ đúng phần hình của quân
+    const a0 = (i + turn) * TAU / n, a1 = (i + 1 + turn) * TAU / n, m = (a0 + a1) / 2, p = [[ox, oy], edge(a0), edge(m), edge(a1)];
+    const X = p.reduce((q, v) => q + v[0], 0) / 4, Y = p.reduce((q, v) => q + v[1], 0) / 4, v = rand(.12, .4) * cw / 60;
+    bits.push({ x: x + X, y: y + Y, X, Y, img: sprites[s], vx: Math.cos(m) * v, vy: Math.sin(m) * v - .22, a: 0, va: rand(-.011, .011), life: rand(480, 820), p: p.map(([q, w]) => [q - X, w - Y]) });
   }
   for (let i = 0; i < 5; i++) { const a = Math.random() * TAU; bits.push({ x, y, vx: Math.cos(a) * .5, vy: Math.sin(a) * .5, a: 0, va: 0, life: 380, c: '#ffe48a', r: cw * .035 }); }
+}
+function sparks(c, r) { // tia vàng khi quân Ù dừng
+  if (calm) return;
+  const [x, y] = at(c, r);
+  for (let i = 0; i < 26; i++) { const a = i * TAU / 26, v = rand(.12, .5); bits.push({ x: x + Math.cos(a) * cw * .4, y: y + Math.sin(a) * cw * .4, vx: Math.cos(a) * v, vy: Math.sin(a) * v - .1, a: 0, va: 0, life: rand(350, 750), c: pick(['#fff3a0', '#ffd23c', '#ff9a1e']), r: rand(1.2, 3.6) }); }
 }
 function shower(n) {
   if (calm) return;
@@ -110,7 +137,7 @@ function stepBits(dt) {
       disc(f, 0, 0, R, '#96591a'); disc(f, 0, -1, R * .93, k > 0 ? '#ffd257' : '#e3a02f'); disc(f, 0, -1, R * .7, k > 0 ? '#eeb03a' : '#c98422');
       f.fillStyle = '#6b3a10'; f.fillRect(-R * .24, -R * .24 - 1, R * .48, R * .48);
     } else if (b.r) disc(f, 0, 0, b.r, b.c);
-    else { f.rotate(b.a); f.fillStyle = b.c; f.beginPath(); b.p.forEach(([x, y]) => f.lineTo(x, y)); f.fill(); }
+    else { f.save(); f.rotate(b.a); f.beginPath(); b.p.forEach(([x, y]) => f.lineTo(x, y)); f.clip(); f.drawImage(b.img, -b.X - cw * FW / 2, -b.Y - cw * FH / 2, cw * FW, cw * FH); f.restore(); }
   }
   f.globalAlpha = 1;
 }
@@ -120,13 +147,13 @@ function frame(now) {
   const dt = Math.min(40, now - last); last = now;
   const sp = (st.turbo ? 1.8 : 1) * (skip ? 3.5 : 1);
   for (const j of [...jobs]) { j.t += dt * sp; const u = Math.min(1, j.t / j.ms); j.fn(u, j.t); if (u === 1) { jobs.delete(j); j.done(); } }
-  if (cw) render(); stepBits(dt); requestAnimationFrame(frame);
+  if (halo) render(); stepBits(dt); requestAnimationFrame(frame);
 }
 
 // ---- Giao diện ----
 const again = (el, c) => { el.classList.remove(c); void el.offsetWidth; el.classList.add(c); };
 const say = (t, w = '') => { const o = $('won'); $('say').textContent = t; if (w && w !== o.textContent) again(o, 'pop'); o.textContent = w; };
-const lamps = (i, free) => $('eave').innerHTML = (free ? FREE_MULT : MULT).map((m, k) => `<span class="lamp${k === i ? ' on' : ''}">×${m}</span>`).join('');
+const lamps = (i, free) => $('eave').innerHTML = (free ? FREE_MULT : MULT).map((m, k) => `<span class="lamp${k === i ? ' on' : ''}"><i>x${m}</i></span>`).join('');
 function ui() {
   const broke = !busy && !st.free && st.coins < st.bet;
   $('coins').textContent = fmt(shown); $('bet').textContent = fmt(st.bet);
@@ -144,44 +171,63 @@ async function overlay(title, big, sub, ms) {
 }
 
 // ---- Quay cột ----
+// Có 2 quân Ù rồi thì các cột sau dừng lần lượt, quay lâu và chậm dần; kết quả đã chốt từ trước, hiệu ứng không đổi được.
 async function spinCols(grid) {
-  let birds = 0; const V = .026, A = 140, plan = [];
-  let extra = 0;
-  for (let c = 0; c < COLS; c++) { // đã thấy 2 quân Ù thì các cột sau quay lâu hơn
-    const hot = birds >= 2; if (hot) extra += 22;
-    plan.push([12 + c * 4 + extra, hot]); birds += grid[c].filter(s => s === 'scatter').length;
+  const V = .026, A = 140, plan = []; let birds = 0, at = 0;
+  for (let c = 0; c < COLS; c++) {
+    const hot = birds >= 2 && !calm, run = hot ? (birds === 2 ? 2300 : 1300) : 0;
+    at = hot ? at + run : 460 + c * 150; plan.push({ hot, end: at, run }); birds += grid[c].filter(s => s === 'scatter').length;
   }
   let lastTick = 0, seen = 0;
   await Promise.all(cols.map(async (c, x) => {
-    const [D, hot] = plan[x];
+    const { hot, end, run } = plan[x];
     if (calm) { await wait(80 + x * 60); c.tiles = grid[x].map(tile); }
     else {
-      c.strip = [draw(x), ...grid[x], ...Array.from({ length: D - ROWS }, () => draw(x)), ...c.tiles.map(t => t.s)];
-      const L = c.strip.length - ROWS - 1; let cell = 0, tense = false;
-      await tween(L / V + A / 2, (u, t) => {
-        c.pos = Math.min(L, t < A ? V * t * t / 2 / A : V * (t - A / 2)); c.blur = t > A * .7 && u < 1; c.hot = hot && L - c.pos < 24 && u < 1;
-        if (cell !== (cell = c.pos | 0) && performance.now() - lastTick > 42) { lastTick = performance.now(); sfx('tick', { vol: .13, pan: (x - 2) * .3, rate: rand(.9, 1.15) }); }
-        if (c.hot && !tense) { tense = true; sfx('riser', { vol: .45, rate: 1.5 }); }
+      const slow = hot ? 900 : 0, L = Math.round(V * (end - A / 2 - slow / 2)); // đoạn cuối giảm tốc đều về gần 0
+      const next = [draw(x), draw(x)];
+      c.strip = [next[0], ...grid[x], next[1], ...Array.from({ length: L - ROWS - 2 }, () => draw(x)), c.peek[0], ...c.tiles.map(t => t.s), c.peek[1]];
+      let cell = 0, tense = false, beat = 0;
+      const v = L / (end - A / 2 - slow / 2);
+      await tween(end, (u, t) => {
+        const q = slow && Math.max(0, Math.min(slow, t - end + slow));
+        c.pos = u === 1 ? L : t < A ? v * t * t / 2 / A : v * (t - A / 2) - (slow ? v * q * q / 2 / slow : 0);
+        c.blur = t > A * .7 && u < 1 && q < slow * .45; c.hot = hot && t > end - run && u < 1;
+        if (cell !== (cell = c.pos | 0) && (c.hot || performance.now() - lastTick > 42)) { lastTick = performance.now(); sfx('tick', { vol: q ? .3 : .13, pan: (x - 2) * .3, rate: q ? 1.3 - .4 * q / slow : rand(.9, 1.15) }); }
+        if (c.hot) {
+          if (!tense) { tense = true; $('well').classList.add('tease'); say(birds > 2 && seen > 2 ? 'Thêm nữa' : 'Chờ quân Ù thứ 3'); if (snd) snd.hush(run / 1000); sfx('riser', { vol: .5, rate: 1500 / run }); cols.forEach((o, k) => k < x && o.tiles.forEach(m => { if (m.s !== 'scatter') m.dim = .75; })); }
+          const n = (t - end + run) / 380 | 0; if (n >= beat) { beat = n + 1; sfx('kick', { vol: .8, rate: .8 }); sfx('kick', { vol: .5, rate: .7, delay: .14 }); } // nhịp tim
+        }
       });
       sfx('thunk', { vol: .5, pan: (x - 2) * .3 }); sfx('kick', { vol: .5, rate: 1.25 }); tone('marimba', [67, 69, 71, 74, 76][x], { vol: .42, pan: (x - 2) * .3 });
       const n = grid[x].filter(s => s === 'scatter').length;
-      if (n) { seen += n; sfx('gong', { vol: .3, rate: 1.5 + seen * .15 }); sfx('drum', { vol: .7 }); run([[67, 74], [71, 79], [74, 83, 86], [79, 86, 91]][Math.min(seen, 4) - 1], .07, .6); }
+      if (n) {
+        seen += n; sfx('gong', { vol: .3, rate: 1.5 + seen * .15 }); sfx('drum', { vol: .7 }); run && seen > 2 && again($('house'), 'quake');
+        tone('bell', 79 + seen * 3, { vol: .5 }); [0, 4, 7].forEach((k, i) => tone('bell', 74 + seen * 3 + k, { vol: .35, delay: .05 + i * .06 }));
+        grid[x].forEach((s, r) => s === 'scatter' && sparks(x, r));
+      }
       await tween(210, u => c.pos = L + .13 * Math.sin(Math.PI * u) * (1 - u));
-      c.tiles = grid[x].map(tile); c.strip = null; c.hot = 0;
+      c.tiles = grid[x].map(s => Object.assign(tile(s), { dim: hot && s !== 'scatter' ? .75 : 0 })); c.peek = next; c.strip = null; c.hot = 0;
+      if (n) tween(420, u => c.tiles.forEach(t => { if (t.s === 'scatter') t.k = 1 + .3 * Math.sin(Math.PI * u) * (1 - u); })); // quân Ù nảy lên khi dừng
     }
   }));
+  $('well').classList.remove('tease'); cols.forEach(c => c.tiles.forEach(t => t.dim = 0));
 }
 
 async function cascade(step, i, before) {
-  const gone = [...step.gone].map(k => k.split(',').map(Number)), hit = gone.map(([c, r]) => cols[c].tiles[r]);
+  const cells = s => [...s].map(k => k.split(',').map(Number)), gone = cells(step.gone), gold = cells(step.gold), lost = gone.map(([c, r]) => cols[c].tiles[r]), turn = gold.map(([c, r]) => cols[c].tiles[r]), hit = [...lost, ...turn];
   const rest = cols.flatMap(c => c.tiles).filter(t => !hit.includes(t));
   lamps(i, st.playFree); run([0, 4, 7, 12, 16].map(n => n + 67 + [0, 2, 4, 5, 7, 9, 11, 12][Math.min(i, 7)]), .06, .55);
-  const best = step.wins.reduce((a, b) => b.pay > a.pay ? b : a), win = step.win * st.bet / UNIT;
-  say(`${NAMES[best.s]} ${best.n} cột, ${best.ways} cách${step.mult > 1 ? `, nhân ${step.mult}` : ''}`, '+' + fmt(before + win));
-  await tween(620, u => { const p = Math.abs(Math.sin(u * TAU)); hit.forEach(t => { t.glow = .35 + .6 * p; t.k = 1 + .05 * p; }); rest.forEach(t => t.a = 1 - .5 * Math.min(1, u * 4)); });
+  const win = step.win * st.bet / UNIT;
+  say('Thắng', fmt(before + win));
+  await tween(620, u => { const p = Math.abs(Math.sin(u * TAU)); hit.forEach(t => { t.glow = .35 + .6 * p; t.k = 1 + .05 * p; }); rest.forEach(t => t.dim = Math.min(1, u * 4)); });
   sfx('boom', { vol: Math.min(1, .7 + i * .1), rate: 1 + i * .04 }); again($('house'), i > 1 ? 'quake' : 'shake');
-  gone.forEach(([c, r]) => burst(c, r, cols[c].tiles[r].s)); hit.forEach(t => t.a = 0);
-  await tween(170, u => rest.forEach(t => t.a = .5 + .5 * u));
+  gone.forEach(([c, r]) => burst(c, r, cols[c].tiles[r].s)); lost.forEach(t => t.a = 0);
+  if (turn.length) { // quân vàng không vỡ: lật tại chỗ thành thỏi vàng Wild
+    gold.forEach(([c, r], k) => { sparks(c, r); tone('bell', 81 + k * 2, { vol: .45, delay: .16 + k * .05 }); }); sfx('gong', { vol: .3, rate: 1.7 }); sfx('coin', { vol: .4, delay: .18 });
+    await tween(460, u => turn.forEach(t => { if (u >= .4) t.s = 'wild'; t.w = u < 1 ? Math.max(.04, Math.abs(Math.cos(Math.min(1, u / .8) * Math.PI))) : 1; t.k = 1 + .28 * Math.sin(Math.PI * u); t.glow = 1 - u; }));
+    turn.forEach(t => { t.k = 1; t.glow = 0; });
+  }
+  await tween(170, u => rest.forEach(t => t.dim = 1 - u));
   // Quân còn lại rơi xuống, quân mới rơi từ trên vào
   await Promise.all(cols.map(async (c, x) => {
     const keep = c.tiles.filter(t => t.a), n = ROWS - keep.length; if (!n) return;
@@ -213,7 +259,7 @@ async function spin() {
   await spinCols(res.start);
   let got = 0;
   for (const [i, s] of res.steps.entries()) { await cascade(s, i, got); got += s.win * bet / UNIT; $('last').textContent = fmt(got); }
-  cv.setAttribute('aria-label', 'Các cột: ' + cols.map(c => c.tiles.map(t => NAMES[t.s]).join(', ')).join('; '));
+  cv.setAttribute('aria-label', 'Các cột: ' + cols.map(c => c.tiles.map(t => NAMES[plain(t.s)] + (isGold(t.s) ? ' vàng' : '')).join(', ')).join('; '));
 
   const x = award / bet;
   if (x >= 10) {
@@ -225,8 +271,7 @@ async function spin() {
     await wait(900); cover(false);
   } else if (award >= bet) { run([79, 83, 86, 91], .06, .5); for (let i = 0; i < 6; i++) sfx('coin', { vol: .28, delay: i * .06, rate: .95 + i * .04 }); }
   if (award) {
-    say(award >= bet ? 'Thắng' : 'Hoàn lại một phần cược', '+' + fmt(award));
-    if (x >= 3) { sfx('chirp', { vol: .3 }); document.querySelectorAll('.bird').forEach(b => again(b, 'hop')); }
+    say('Thắng', fmt(award));
     const s0 = shown; await countUp(s0, s0 + award, 380, v => { shown = v; $('coins').textContent = fmt(v); });
   } else say(free ? `Quay miễn phí, còn ${left} lượt` : 'Chưa trúng');
   shown = st.coins; st.free = left;
@@ -264,8 +309,8 @@ tap('auto', () => { auto = !auto; ui(); if (auto && !busy) spin(); });
 tap('turbo', () => { st.turbo = !st.turbo; save(); ui(); });
 tap('snd', () => { st.snd = (st.snd + 1) % 3; save(); applySnd(); });
 tap('help', () => {
-  $('pays').innerHTML = [...Object.keys(PAY).map(s => [s, PAY[s].map(p => fmt(p * st.bet / UNIT)).join(' / ')]), ['wild', 'Thay mọi quân trừ quân Ù, ra ở cột 2, 3, 4'], ['scatter', 'Đủ 3 quân ở bất kỳ đâu: 10 lượt quay miễn phí']]
-    .map(([s, t]) => `<div><img data-s="${s}" src="${sprites[s].toDataURL()}" alt=""><span><strong>${NAMES[s]}</strong><br>${t}</span></div>`).join('');
+  $('pays').innerHTML = [...Object.keys(PAY).map(s => [s, PAY[s].map(p => fmt(p * st.bet / UNIT)).join(' / ')]), ['wild', 'Thay mọi quân trừ quân Ù, ra ở cột 2, 3, 4'], ['Gfa', 'Có ở cột 2, 3, 4. Trúng thưởng thì hoá thành Wild tại chỗ'], ['scatter', 'Đủ 3 quân ở bất kỳ đâu: 10 lượt quay miễn phí']]
+    .map(([s, t]) => `<div><img data-s="${s}" src="${face(s)}" alt=""><span><strong>${isGold(s) ? 'Quân vàng' : NAMES[s]}</strong><br>${t}</span></div>`).join('');
   const d = $('info'); d.showModal ? d.showModal() : d.setAttribute('open', '');
 });
 $('shut').addEventListener('click', () => { const d = $('info'); d.close ? d.close() : d.removeAttribute('open'); });
@@ -273,15 +318,10 @@ $('over').addEventListener('click', () => skip = true);
 addEventListener('keydown', e => { if (e.code === 'Space' && !e.repeat && !$('info').hasAttribute('open') && e.target.tagName !== 'BUTTON') { e.preventDefault(); spin(); } });
 
 // ---- Dựng cảnh ----
-$('ribs').innerHTML = Array.from({ length: 25 }, (_, i) => { const u = i / 24 * 2 - 1; return `<path d="M${320 + u * 146} 22Q${320 + u * 175} 70 ${320 + u * 268} 112"/>`; }).join('');
-$('stars').innerHTML = Array.from({ length: 60 }, (_, i) => `<circle cx="${i * 197 % 1200}" cy="${i * 83 % 430}" r="${1 + i % 3 * .7}" fill="#fff3cf"/>`).join('') + [[330, 250], [930, 330], [1090, 210], [110, 370], [220, 440], [1010, 470]].map(([x, y]) => `<path transform="translate(${x} ${y})" fill="#ffab45" d="M-15-20Q0-28 15-20L11 16H-11Z"/><ellipse cx="${x}" cy="${y + 12}" rx="8" ry="4" fill="#fff0b0"/>`).join('');
-$('pine').innerHTML = [[60, 62, 1.2], [150, 92, 1], [232, 132, 1.15], [160, 196, .9], [300, 72, .85], [5, 40, 1.3]].map(([x, y, s]) => `<path transform="translate(${x} ${y}) scale(${s})" d="M-58 10C-60-8-38-12-34-10C-30-30-2-32 6-18C24-28 44-14 42-4C58-4 62 10 54 12C20 18-30 18-58 10Z"/>`).join('');
-document.querySelectorAll('.bird').forEach(c => { const q = c.getContext('2d'); q.scale(1.6, 1.6); sparrow(q); });
 if (!BETS.includes(st.bet)) st.bet = 500;
 document.body.classList.toggle('free', st.free > 0);
 lamps(0, st.free > 0); if (st.free) say(`Bạn còn ${st.free} lượt miễn phí`);
-applySnd(); ui(); build();
+applySnd(); ui(); sheet.onload = build; sheet.src = 'img/tiles.webp';
 if (window.ResizeObserver) new ResizeObserver(() => { if (Math.abs(cv.clientWidth - cw * COLS) > .5) build(); }).observe(cv); addEventListener('resize', build);
-if (document.fonts) document.fonts.load('19px "Dela Gothic One"').then(build).catch(() => {});
 setTimeout(initSound, 300);
 requestAnimationFrame(frame);
