@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Lầu Chim Sẻ</title>
+<meta name="claude:search" content="Game quay quân mạt chược giải trí bằng xu ảo, không nạp tiền và không đổi thưởng. Người chơi quay năm cột quân bài, quân thắng nổ vỡ, quân mới rơi xuống và hệ số nhân tăng dần. Cảnh lầu ngói đỏ bên hồ lúc hoàng hôn, có chim sẻ đậu mái, đèn lồng, tiếng quân va và nhạc đàn tranh. Còn gọi là slot mạt chược, nổ hũ vui, mahjong slot, cascade slot.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;700&family=Dela+Gothic+One&display=swap">
+<style>
+:root{color-scheme:dark;--lac:#a8261f;--lac2:#6d1217;--jade:#0c5342;--ivory:#fbf0d6;--brass:#e0a63f;--w:min(100vw - 16px,560px,max(290px,(var(--vh,100vh) - 206px)/1.42))}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}html{overflow-x:hidden}
+body{margin:0;background:#123f4a;color:var(--ivory);font:500 16px/1.35 "Be Vietnam Pro",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+h1,h2,b,#go{font-family:"Dela Gothic One","Arial Black",sans-serif;font-weight:400}
+#scene{position:fixed;top:0;right:0;bottom:0;left:0;width:100%;height:100%;z-index:-1}
+#night,#stars{opacity:0;transition:opacity 1.4s}.free #night{opacity:.78}.free #stars{opacity:1}
+#fx{position:fixed;top:0;right:0;bottom:0;left:0;width:100%;height:100%;pointer-events:none;z-index:5}
+main{overflow:hidden;min-height:100%;display:grid;justify-content:center;align-content:center;grid-template-columns:var(--w);padding:6px 0}
+#house{position:relative}
+#roof{display:block;width:112%;margin:0 -6% -1px}
+h1{position:absolute;left:50%;top:calc(var(--w)*.083);transform:translateX(-50%);margin:0;padding:.14em .7em .24em;font-size:calc(var(--w)*.062);line-height:1.1;white-space:nowrap;background:#2b1512;border:2px solid var(--brass);border-radius:6px;box-shadow:0 4px 0 #0006}
+.bird{position:absolute;width:13%;top:calc(var(--w)*.002)}.bird:nth-of-type(1){left:8%}.bird:nth-of-type(2){right:8%;transform:scaleX(-1)}
+canvas.hop{animation:hop .35s 3}@keyframes hop{50%{margin-top:-12px}}
+#eave{display:flex;justify-content:space-around;height:calc(var(--w)*.135);padding:0 9%;background:linear-gradient(#3a0c10,#5a1014);border-inline:calc(var(--w)*.024) solid var(--lac)}
+.lamp{position:relative;width:calc(var(--w)*.125);height:calc(var(--w)*.1);margin-top:calc(var(--w)*.016);display:grid;place-items:center;font:400 calc(var(--w)*.047)/1 "Dela Gothic One","Arial Black",sans-serif;color:#d79a83;border-radius:42%;background:repeating-linear-gradient(90deg,#0002 0 2px,#0000 2px 9px),radial-gradient(#7c2420,#54141a)}
+.lamp::before,.lamp::after{content:"";position:absolute;left:28%;right:28%;height:9%;background:#9c6a2a;border-radius:2px}.lamp::before{top:-4%}.lamp::after{bottom:-4%}
+.lamp.on{color:#5c0f12;background:repeating-linear-gradient(90deg,#b4300022 0 2px,#0000 2px 9px),radial-gradient(#fff3b5,#ffb545 60%,#ee6b2c);box-shadow:0 0 26px 5px #ffae4599}
+#well{position:relative;padding:calc(var(--w)*.012);border-inline:calc(var(--w)*.024) solid var(--lac);background:radial-gradient(#15775e,var(--jade) 65%,#083a2f);box-shadow:inset 0 10px 18px #0007,inset 0 -6px 12px #0005}
+#reels{display:block;width:100%}
+#msg{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;min-height:46px;padding:4px 16px;background:#2b1512;border-inline:calc(var(--w)*.024) solid var(--lac);font-size:15px}
+#msg b{font-size:22px;color:#ffd777;white-space:nowrap}
+#desk{display:grid;gap:10px;padding:12px 14px 14px;background:linear-gradient(var(--lac),var(--lac2));border-radius:0 0 18px 18px;box-shadow:0 14px 30px #0008,inset 0 2px 0 #e4694d}
+.row{display:grid;grid-template-columns:auto auto;justify-content:space-between;align-items:center;gap:10px}
+.sum span{display:block;font-size:13px;color:#ffd9bd}.sum b{font-size:20px;line-height:1.15}
+.bet{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:8px;text-align:center}.bet .sum{min-width:78px}
+button{font:inherit;font-size:14px;color:var(--ivory);min-height:44px;padding:0 10px;border:0;border-radius:10px;background:#4a0c12;box-shadow:inset 0 1px 0 #d4574466,0 2px 0 #2c060a;cursor:pointer;touch-action:manipulation}
+button:active{transform:translateY(2px);box-shadow:none}button:disabled{opacity:.45;cursor:default}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button[aria-pressed=true]{background:var(--ivory);color:#6d1217}
+.bet button{width:44px;font-size:24px;padding:0}
+.keys{display:grid;grid-template-columns:1fr 104px 1fr;gap:12px;align-items:center}.keys div{display:grid;gap:8px}
+#go{width:104px;height:104px;border-radius:50%;padding:0 6px;font-size:23px;line-height:1.05;color:#5a1206;background:radial-gradient(circle at 38% 28%,#fff3bd,#f2bd4b 48%,#c97f1f);box-shadow:0 0 0 5px #4a0c12,0 8px 0 4px #2c060a,inset 0 -5px 8px #8a4b0a88}
+#go:active{transform:translateY(5px);box-shadow:0 0 0 5px #4a0c12,0 3px 0 4px #2c060a}
+#over{position:fixed;top:0;right:0;bottom:0;left:0;z-index:6;display:grid;place-content:center;text-align:center;opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s;padding:16px;cursor:pointer}
+#over.on{opacity:1;visibility:visible}body.dim::before{content:"";position:fixed;top:0;right:0;bottom:0;left:0;z-index:4;background:#1a0608c4}
+#over h2{margin:0;font-size:min(12vw,84px);line-height:1.1;color:#ffd35c;text-shadow:0 3px 0 #a8261f,0 7px 0 #5a1014}
+#over b{font-size:min(10vw,64px)}#over p{margin:6px 0 0;font-size:18px}
+#over.on h2{animation:pop .5s cubic-bezier(.2,1.7,.4,1)}@keyframes pop{0%{transform:scale(.3)}}
+dialog{width:min(620px,100vw - 24px);max-height:calc(var(--vh,100vh)*.88);border:0;border-radius:16px;padding:20px;background:#fbf0d6;color:#34150f;overflow:auto}
+dialog:not([open]){display:none}dialog[open]{position:fixed;top:0;right:0;bottom:0;left:0;height:fit-content;margin:auto;z-index:9}
+dialog::backdrop{background:#1a0608b0}dialog h2{margin:0 0 4px;font-size:26px}dialog p{margin:8px 0}
+#pays{display:grid;grid-template-columns:repeat(auto-fill,minmax(164px,1fr));gap:10px;margin:14px 0}
+#pays div{display:grid;grid-template-columns:50px 1fr;gap:10px;align-items:center;font-size:14px}#pays img{width:50px}
+dialog button{background:var(--lac);width:100%;font-size:16px}
+@media(min-aspect-ratio:1/1) and (min-width:660px){
+:root{--w:min(100vw - 300px,620px,max(290px,(var(--vh,100vh) - 66px)/1.42))}
+main{grid-template-columns:var(--w) 236px;gap:26px;align-items:end}
+#msg{border-bottom:calc(var(--w)*.024) solid var(--lac);border-radius:0 0 14px 14px}
+#desk{border-radius:18px;gap:16px;padding:18px}#desk .row{grid-template-columns:1fr;justify-content:stretch;gap:14px}
+.sum b{font-size:26px}.bet .sum b{font-size:21px}
+.keys{grid-template-columns:1fr 1fr}.keys #go{grid-column:1/-1;grid-row:1;justify-self:center;width:132px;height:132px;font-size:29px;margin-bottom:8px}.keys{gap:10px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg id="scene" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#175765"/><stop offset=".45" stop-color="#6f9f95"/><stop offset=".72" stop-color="#f4b67c"/><stop offset="1" stop-color="#ee8a5b"/></linearGradient>
+<linearGradient id="lake" x2="0" y2="1"><stop stop-color="#e79a69"/><stop offset=".35" stop-color="#5e8a85"/><stop offset="1" stop-color="#123f4a"/></linearGradient>
+<linearGradient id="nt" x2="0" y2="1"><stop stop-color="#061a2c"/><stop offset="1" stop-color="#154155"/></linearGradient>
+<path id="cl" d="M0 30C-34 30-34 2-6 2C0-22 44-24 52-2C70-14 100-6 98 12C130 6 138 30 112 30Z"/>
+</defs>
+<path fill="url(#sky)" d="M0 0H1200V560H0Z"/>
+<circle cx="985" cy="215" r="104" fill="#fbd79a"/><circle cx="985" cy="215" r="84" fill="#fff0c4"/>
+<g fill="#ffe3bd" opacity=".85"><use href="#cl" x="820" y="262" transform="translate(-410 -130) scale(1.5)"/><use href="#cl" x="120" y="150"/><use href="#cl" x="250" y="300" opacity=".6"/><use href="#cl" x="1080" y="110" opacity=".6"/></g>
+<path fill="#c98b78" d="M0 470C70 400 110 330 170 330C220 330 240 420 300 430C370 440 380 350 450 350C520 350 560 450 640 455C740 460 770 320 850 322C920 325 940 420 1010 425C1080 430 1110 370 1200 360V570H0Z"/>
+<path fill="#5f7d79" d="M0 440C40 400 80 392 120 430C170 480 210 500 290 500C390 500 420 440 500 445C590 452 640 520 760 520C880 520 900 440 980 430C1060 420 1120 480 1200 470V570H0Z"/>
+<path fill="#2c5a5c" d="M0 505C90 480 150 520 240 535C420 560 760 560 900 535C1000 518 1080 490 1200 520V570H0Z"/>
+<path fill="url(#lake)" d="M0 560H1200V800H0Z"/>
+<g fill="#ffe2ae" opacity=".7"><rect x="890" y="574" width="190" height="6" rx="3"/><rect x="920" y="594" width="140" height="6" rx="3"/><rect x="880" y="618" width="170" height="7" rx="3"/><rect x="940" y="646" width="100" height="7" rx="3"/><rect x="905" y="680" width="130" height="8" rx="4"/></g>
+<g><path fill="#3a1a17" d="M150 640C190 668 300 668 345 636C330 690 175 692 150 640Z"/><path fill="#8d3427" d="M200 646C204 606 288 604 296 646Z"/><path stroke="#3a1a17" stroke-width="5" d="M180 650V560"/><circle cx="180" cy="582" r="13" fill="#ffc35c"/></g>
+<path id="night" fill="url(#nt)" d="M0 0H1200V800H0Z"/>
+<g id="stars"></g>
+<g fill="none" stroke="#17302b" stroke-linecap="round"><path stroke-width="17" d="M-20 60C80 80 150 60 235 128"/><path stroke-width="8" d="M90 72C130 120 150 130 160 190M170 88C220 80 260 60 300 70"/></g>
+<g id="pine" fill="#1f5a48"></g>
+</svg>
+<main>
+<section id="house" aria-label="Bàn quay">
+<svg id="roof" viewBox="0 0 640 128" aria-hidden="true">
+<defs><linearGradient id="tl" x2="0" y2="1"><stop stop-color="#e2533a"/><stop offset="1" stop-color="#8e1c1c"/></linearGradient></defs>
+<path fill="#5a1014" d="M40 102H600V128H40Z"/>
+<path fill="url(#tl)" d="M2 66C18 92 70 88 118 62C148 46 160 30 172 18H468C480 30 492 46 522 62C570 88 622 92 638 66C636 106 606 116 560 116H80C34 116 4 106 2 66Z"/>
+<g id="ribs" fill="none" stroke="#6d1217" stroke-width="3" opacity=".75"></g>
+<path fill="none" stroke="#e0a63f" stroke-width="7" stroke-linecap="round" d="M4 68C8 104 40 114 80 114H560C600 114 632 104 636 68"/>
+<path fill="#1b6b56" d="M160 8C150 4 146-2 150 0C162 8 178 10 190 10H450C462 10 478 8 490 0C494-2 490 4 480 8L470 24H170Z"/>
+</svg>
+<canvas class="bird" width="160" height="160" aria-hidden="true"></canvas><canvas class="bird" width="160" height="160" aria-hidden="true"></canvas>
+<h1>Lầu Chim Sẻ</h1>
+<div id="eave" aria-label="Hệ số nhân"></div>
+<div id="well"><canvas id="reels" role="img" aria-label="Năm cột quân mạt chược"></canvas></div>
+<div id="msg"><span id="say" role="status">Bấm Quay để bắt đầu</span><b id="won"></b></div>
+</section>
+<section id="desk" aria-label="Bảng điều khiển">
+<div class="row"><div class="sum"><span>Xu ảo</span><b id="coins">0</b></div>
+<div class="bet"><button id="less" aria-label="Giảm cược">−</button><div class="sum"><span>Cược</span><b id="bet">0</b></div><button id="more" aria-label="Tăng cược">+</button></div></div>
+<div class="keys"><div><button id="auto" aria-pressed="false">Tự quay</button><button id="turbo" aria-pressed="false">Quay nhanh</button></div>
+<button id="go">Quay</button>
+<div><button id="help">Bảng thưởng</button><button id="snd">Có nhạc</button></div></div>
+</section>
+</main>
+<div id="over"><h2></h2><b></b><p></p></div>
+<dialog id="info" aria-labelledby="it"><h2 id="it" tabindex="-1" autofocus style="outline:0">Bảng thưởng</h2>
+<p>Tiền thưởng theo mức cược đang chọn, cho 3, 4 và 5 cột liền nhau tính từ cột trái. Nhiều quân giống nhau trên cùng một cột thì nhân thêm số cách.</p>
+<div id="pays"></div>
+<p>Quân thắng sẽ vỡ, quân mới rơi xuống. Mỗi lần thắng tiếp trong cùng lượt quay, hệ số tăng ×1, ×2, ×3, ×5. Khi quay miễn phí là ×2, ×4, ×6, ×10.</p>
+<p>Xu ở đây là xu ảo, không mua được và không đổi được. Tính về lâu dài, game trả lại khoảng 96–97% số xu đã cược, nên chơi càng lâu càng hao xu.</p>
+<button id="shut">Đóng</button></dialog>
+<canvas id="fx" aria-hidden="true"></canvas>
+<script src="glyphs.js"></script><script src="engine.js"></script><script src="art.js"></script><script src="sound.js"></script><script src="game.js"></script>
+</body>
+</html>
